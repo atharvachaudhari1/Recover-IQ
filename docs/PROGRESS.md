@@ -4,7 +4,9 @@
 
 The deployment branch was based on verified Phase 9 commit `0086b7b6819b7c90ca1fe277ca8480c33491ea89`. The Phase 2 candidate responded to the public Auth health check. Public signup was enabled, PostgREST returned `PGRST205` for the organizations relation, and the delivery-worker gateway returned `NOT_FOUND`. A separate hosted Vite profile and repeatable SQL inventory and catalog checks are available. The latter checks were exercised on the loopback Phase 9 database.
 
-Authenticated ownership and database inspection, Free plan confirmation, backup and migration preview are pending. The owner apply gate is separate from supplying read-only access. Cloud seeding, role smoke tests, Edge and Cron configuration, and Vercel acceptance remain pending. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
+Authenticated inspection through the project-specific Session pooler verified PostgreSQL 17.12 and found zero application tables, migration versions, Auth users, Storage buckets and objects. The roles, schema and data dumps are encrypted in the ignored operator directory and passed a decryption and checksum round trip. The CLI dry run listed all 20 existing migrations, with no role or seed changes. A second read-only inventory found no changes after the preview.
+
+Free plan and dedicated project confirmation, CLI management authentication and explicit owner approval to apply are pending. Cloud seeding, hosted role smoke tests, Edge and Cron configuration, and Vercel acceptance remain pending. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
 
 ## Phase 9 integration readiness
 

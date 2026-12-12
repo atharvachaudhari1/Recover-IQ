@@ -1,5 +1,9 @@
 # Security, privacy and responsible recovery
 
+## Phase 10A cloud boundary
+
+The public Phase 2 Auth settings reported signups enabled during preflight. Verify or disable signup in the approved change window before provisioning a synthetic demo. Owner confirmation follows authenticated target and data inspection, backup and a migration dry run. The hosted frontend uses only the publishable key. Administrative PostgreSQL access, Edge credentials and demo user passwords belong in restricted local or server-side storage. The worker is configured for hosted simulation. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
+
 ## Phase 8 boundaries
 
 Simulations use scoped snapshot facts and have no operational command capability. Borrower support preserves the submitted language and original text, and a different manager must approve any visible support option. Approved mood labels and hardship facts stay out of scoring. The model's audio worker listens on IPv4 loopback and uses the authenticated browser's own case access. It returns a draft, with human review before saving. Raw audio is temporary, and only the reviewed note is retained.

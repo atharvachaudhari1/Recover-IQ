@@ -1,5 +1,9 @@
 # Recover-IQ database
 
+## Phase 10A verification
+
+The Phase 9 reference has 20 applied migrations and 42 RLS-enabled public tables. The read-only cloud preflight inventories migration versions, suspect Auth users, Storage objects, and application tables without sampling row values. The catalog comparison checks RLS, direct write grants, anonymized structural fingerprints and Realtime publication settings. Run both profiles before reporting hosted parity. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
+
 ## Phase 8 schema
 
 Migrations 012–015 add `strategy_runs`, `hardship_requests`, `borrower_geo`, `note_reviews` and `policy_evaluations`, for 40 public RLS tables. The strategy snapshot is immutable and excluded from the browser projection. Regional review and geography stay behind checked functions. Policy evaluations link to one versioned proposal. The checkpoint signer keeps its private key and signed artifacts outside the database. Existing case and payment tables remain the operational authority.

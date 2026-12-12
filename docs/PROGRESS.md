@@ -1,5 +1,11 @@
 # Recover-IQ progress
 
+## Phase 10A cloud preflight
+
+The deployment branch was based on verified Phase 9 commit `0086b7b6819b7c90ca1fe277ca8480c33491ea89`. The Phase 2 candidate responded to the public Auth health check. Public signup was enabled, PostgREST returned `PGRST205` for the organizations relation, and the delivery-worker gateway returned `NOT_FOUND`. A separate hosted Vite profile and repeatable SQL inventory and catalog checks are available. The latter checks were exercised on the loopback Phase 9 database.
+
+Authenticated ownership and database inspection, Free plan confirmation, backup and migration preview are pending. The owner apply gate is separate from supplying read-only access. Cloud seeding, role smoke tests, Edge and Cron configuration, and Vercel acceptance remain pending. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
+
 ## Phase 9 integration readiness
 
 Phase 9 extends the Phase 8 baseline with explicit environment modes, Razorpay Test Mode and WhatsApp adapters, a signed hosted simulator, a scheduled maintenance worker, and a cloud fixture and checkpoint workflow. Browser case access still uses the existing typed Supabase client and database responsibility boundaries. The external provider tests stub HTTP while exercising the actual local database and audit chain. No Vercel or Supabase Cloud deployment, provider message or transaction was performed.

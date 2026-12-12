@@ -2,6 +2,36 @@
 
 Phase 9 prepared deployment files and verified local behavior. Hosted deployment requires owner authorization and a dedicated free project containing synthetic fixtures exclusively.
 
+## Phase 10A cloud database gate
+
+The Phase 2 project candidate is `rjrgjipqgebxoqrilhvw`. Its public Auth health endpoint responded successfully, public account signup was enabled at the preflight check, and PostgREST did not expose `public.organizations` in its schema cache. The delivery worker route returned `NOT_FOUND`. These observations establish reachability and public settings. Project ownership, Free plan, row inventory and migration history require authenticated inspection.
+
+1. From the repository, run `npx --no-install supabase login` and authenticate in the browser. In the project dashboard, confirm the project ref, organization and Free plan. Obtain the PostgreSQL hostname from **Connect → Session pooler**, the existing database password from private storage, and the CA certificate from **Database → Settings → SSL**. If the password is lost, arrange a separate owner-approved reset because existing clients can be affected.
+2. Store the password and connection details in the ignored `secrets/supabase-phase10.env`. Restrict access to the file and CA with the operating system. Use `RIQ_DB_HOST` (hostname only), `RIQ_DB_PASSWORD` and `RIQ_DB_CA_FILE` (absolute path). For commands connecting directly with the Supabase CLI, load the same password into `SUPABASE_DB_PASSWORD` in the private child process. The seed script uses `RIQ_DB_PASSWORD` and requires a `psql` 17 client on PATH. The existing publishable key is already available in the private machine's frontend profile. Obtain the server-side service-role key from **Settings → API Keys → Legacy keys** for seeding, or retrieve it privately through the authenticated CLI. [CLI authentication](https://supabase.com/docs/guides/platform/personal-access-tokens) · [Database connection](https://supabase.com/docs/guides/database/connecting-to-postgres)
+3. Run the following from the repository. Review all populated application tables, authentication user counts, storage object counts and migration versions. An inaccessible table produces an unknown row state. Confirm any existing objects and data belong to the dedicated synthetic demo before proceeding.
+
+```powershell
+$project = 'rjrgjipqgebxoqrilhvw'
+npx --no-install supabase db query --remote=$project --read-only --file supabase/verification/cloud-preflight.sql --output-format json
+npx --no-install supabase migration list --remote=$project
+```
+
+4. Before a write, create a restricted backup outside tracked paths and record checksums for its role, schema and data dumps. Use the TLS-verified direct or session-pooler connection. If Auth or Storage already contains state, include the applicable managed data and inventory settings or separately back up that state before any approved change. Check that the backup is readable and the dump commands succeeded. [Backup and restore workflow](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+5. Run `npx --no-install supabase db push --remote=$project --skip-vault --dry-run`. Report the inspected project ref, existing migration count, expected pending versions, backup result, and identified data or setting conflicts. Wait for explicit owner authorization to apply remote changes. A ready-looking public endpoint does not satisfy this gate.
+6. After approval, disable public signup and unused Auth methods for the demo. Reconfirm the target ref and dry-run list before `npx --no-install supabase db push --remote=$project --skip-vault`. The CLI can require an explicit `--yes` for this approved apply. Compare the local and hosted catalog results from `supabase/verification/cloud-catalog.sql` and review any differences. Proceed with hosted seeding and the `delivery-worker` only. Keep all communication adapters simulated or off and configure the worker token in Edge secrets and Vault without putting it in shell arguments or tracked files.
+7. From the host machine, put the project URL and publishable key in `.env.hosted.local`, with `VITE_RIQ_MODE=hosted_synthetic`. Use `npm run dev:hosted` for the local frontend with the cloud backend, or `npm run build:hosted` for its production build. Use `npm run dev` and `npm run build:local` with the existing `.env.development.local` for Docker. After provisioning, run `npm run test:hosted:roles -- $project` for distinct Cedar and Lotus sessions and complete the workflow checks below. Demonstrate independence by verifying the hosted profile's API traffic against the HTTPS project origin while Docker is unavailable to that browser.
+
+Vercel and external provider activation require a separate stage.
+
+For the backup, assign `$backup` to a new directory in restricted encrypted storage. Use the verified target and private process environment from step 2. Run each dump only if the prior command succeeded.
+
+```powershell
+npx --no-install supabase db dump --remote=$project --role-only --file "$backup/roles.sql"
+npx --no-install supabase db dump --remote=$project --file "$backup/schema.sql"
+npx --no-install supabase db dump --remote=$project --data-only --use-copy -x storage.buckets_vectors -x storage.vector_indexes --file "$backup/data.sql"
+Get-FileHash "$backup/roles.sql", "$backup/schema.sql", "$backup/data.sql"
+```
+
 ## Modes
 
 | Mode | Vite workspace | Edge environment | Payment, contact and speech |

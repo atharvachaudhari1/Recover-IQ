@@ -1,0 +1,202 @@
+# Proposed recovery algorithms
+
+Pseudocode specifies behavior for later implementation. Weights, caps, horizons, language lists, approval thresholds and prototype fixtures are policy inputs. Record source, scope, version, input digest and date with every decision. Use exact integer money in minor units, UTC timestamps with explicit local policy time zones, seeded randomness where needed, and a stable final ID tiebreak. Test on synthetic data and keep provider mode and measured versus estimated outcomes visible.
+
+## Explainable risk scoring
+
+**Inputs** are the current case version, as-of DPD, missed EMI count and eligible amount, confirmed repayment history, failed promises and approved behavioral signals from accepted case outcomes. Each signal has provenance, coverage, recency and a policy version. Never use personal characteristics, regional sentiment, device availability or hardship as adverse risk factors. Configure eligible signals and directions explicitly.
+
+**Outputs** are integer risk from 0–100, ranked priority, band, top factor contributions, missing-data flags and a next-action recommendation with version. The configurable default classification is a distinct flag with its own reason and threshold.
+
+```text
+score(case, facts, policy, as_of):
+    validate input provenance, freshness, ranges and units
+    for each approved factor in policy:
+        signal = normalize_and_clip(facts[factor], policy.factor_bounds)
+        if unavailable: signal = policy.neutral_value; record missing reason
+        contribution = policy.weight[factor] * signal
+        record signed effect relative to the factor's neutral baseline
+    assert nonnegative weights and fixed configured normalization denominator
+    score = clamp(round(100 * sum(contribution) / sum(weights)), 0, 100)
+    classify band using versioned inclusive lower bounds
+    default = compare configured missed EMI count and/or amount using explicit comparator
+    lane = FIELD if high else DIGITAL if low else MANAGER_REVIEW
+    if mandatory fact missing or use is blocked: require review, keep score/lane rationale
+    derive policy-permitted next-action candidates from lane and accepted case outcomes
+    persist once per case/version/policy/input digest
+    order open queue by score DESC, DPD DESC NULLS LAST, case ID ASC
+```
+
+An invalid or empty model config fails the job and marks the last score stale. Zero/missing DPD, stale source dates, currencies and zero weights require explicit tests. Closed cases retain historical scores and stay out of active queues. Test monotonicity for intended factors, exact boundaries, neutrality on missing factors, new confirmed-payment recalculation, repeatable weights, equal scores and exclusion of restricted signals.
+
+## Intelligent agent allocation
+
+**Inputs** are case lane, location/PIN, DPD band, score, required skills/language, scoped branch/portfolio, case estimated effort, agent coverage, availability, consented coarse verified position, workload capacity and recent performance adjusted for difficulty and sample size.
+
+**Outputs** are ordered eligible candidates with reasons, assignment or review request, and proposed next visits. Keep estimates of route distance and schedule distinct from observed travel.
+
+```text
+allocate(case, agents, policy):
+    require FIELD recommendation and unblocked assignment under Firewall
+    candidates = active scoped agents covering PIN or approved neighboring zone
+    filter by DPD/risk skill, language needs, active shift and available capacity
+    compute distance from eligible location evidence; use coarse PIN estimate if absent
+    for candidate:
+        performance = blend eligible past outcomes toward team baseline at low sample size
+        free_capacity = 1 - active_effort / max_capacity
+        rank = weighted proximity + risk_skill_match + performance + free_capacity
+    order by rank DESC, remaining effort capacity DESC, stable agent ID ASC
+    if empty: create one scoped work item with unmet constraints
+    lock case and affected agent capacities in stable order
+    replay eligibility on current versions; choose or retry from fresh candidates
+    close displaced assignment and open exactly one new assignment in same transaction
+    record reasons, provenance and capacity change; invalidate old agent access
+```
+
+Suggest an ordered visit itinerary under configured travel, time windows and priorities from approved approximate distances. Label it as an estimate and keep worklist available when no map/provider data exists. An authorized manager can override preference/ranking with a reason and a qualified candidate. Tenant scope, hard capacity and Firewall gates remain binding. Test concurrent assignments, moving branch, PIN boundary, stale GPS, no agent, skewed performance samples, high-risk skill check, reassignment and cap exhaustion.
+
+## Recovery Digital Twin
+
+**Inputs** are a frozen scoped cohort, recoverable balances, score/risk bands, channels, permitted policy/shift geometry, unit cost/rate assumptions, capacity, horizon, seed and strategy settings. Compare digital-first, field-first and rules-based hybrid over the same snapshot.
+
+**Outputs** are estimated recovered amount, operating cost, agent hours/workload, visit count, unresolved cases, blocked actions and sensitivity ranges. Display assumptions and simulator version. Keep simulation records outside operational events and charts showing achieved collections.
+
+```text
+simulate(snapshot, strategies, assumptions, seed):
+    validate version, date horizon, bounded cohort and unit/currency consistency
+    generate common repeatable uniform values keyed by seed/case/time/scenario draw
+    for strategy in strategies:
+        copy state and capacity; compute ordered work under same policy
+        for tick in horizon:
+            allocate only permitted actions within available capacity
+            draw synthetic responses by documented conditional probabilities
+            keep one simulated balance per case and cap recovery at remaining due
+            log simulated costs, staff minutes and work left by cohort/tick
+        aggregate amounts, costs, capacity utilization and uncertainty bands
+    compare sensitivities by rerunning with bounded input ranges
+    persist inputs and outputs only; send zero external calls
+```
+
+Document simplifying assumptions, correlated behaviors and unexplained cases. Compare ranges or quantiles over seeded replicates and show sample count. With empty portfolio, unknown unit cost or zero capacity, show eligibility/coverage and suppress misleading efficiency ratios. Test deterministic replay, favorable and adverse sensitivity, conservation of balance, disabled provider behavior and isolation from operational records.
+
+## Compliance Firewall
+
+**Inputs** are canonical actor/org/case/borrower, action type, channel, purpose, template revision, applicable policy and notices, trusted current time, borrower policy time zone, preferences/consent evidence, active holds, prior attempts and unexpired reservations.
+
+**Outputs** are `ALLOW`, `DENY` or `REVIEW`, safe reason, policy revision, possible retry window and a sanitized audit entry. The dispatch worker treats review as blocked until resolved and always rechecks.
+
+```text
+evaluate(action, now):
+    resolve actor, organization, role, assignment and target from server facts
+    lock borrower contact scope and action identity in a stable transaction
+    load effective policy; fail closed for missing scope, policy, time zone or required evidence
+    evaluate hold, channel, purpose, consent, notices, approved template and fair-practice rules
+    evaluate local contact window and rolling cross-channel / per-channel caps
+    persist outcome, reason and version, including refusals, without sensitive message content
+    reserve contact budget atomically when allowed; enforce one execution key per action
+    queue delivery atomically; evaluate again before external execution
+    if provider outcome is uncertain, reconcile using its reference and preserve cap until resolved
+```
+
+Suppression and time limits are configured policies, with no assumed legal cutoff. Use timezone-aware time conversion across date boundaries and daylight changes. Disputes, paid status, revoked access, missing policy and expired reservations follow safe-denial paths. Security denial at the edge records only permitted minimal audit metadata. A permitted decision may expire. Test window boundaries, concurrent sends, cross-channel caps, unknown time zone, policy changes between queue and delivery, templates, denied audit, and retry without a second message.
+
+## Borrower Hardship Intelligence
+
+**Inputs** are a scoped synthetic note in the borrower's original words, language, available reviewed transcript, consent/notice state, permitted repayment option catalog and existing decisions or disputes.
+
+**Outputs** are reviewable statements/circumstance tags with provenance and confidence, relevant option candidates, explanation, reviewer and decision record. Hardship or mood does not increase collection pressure.
+
+```text
+assess_hardship(note):
+    preserve original text, source language, observed time and capture mode
+    if audio exists: run permitted local transcription and require confirmation if unclear
+    extract candidate facts using permitted labels and evidence spans
+    reject unsupported or schema-invalid assertions; mark unknown and conflicting evidence
+    find lender-approved options matching verified eligibility and borrower preference
+    send rationale, uncertainty and eligible options to scoped manager review
+    record approval, rejection or edit with reason; publish only the reviewed proposal
+    route any permitted borrower contact via Firewall and retain decision provenance
+```
+
+Separate translations, audio and annotations. AI may propose categories, never alter the original words or invent missed-payment reasons. Respect unclassified, duress cues, mixed languages, invalid audio and sensitive personal circumstances. A disputed fact routes to a human. Test preservation of source text, missing consent, hallucinated dates, no eligible offer, review rejection, optional model outage and cross-tenant denial.
+
+## Tamper-evident hash-chained audit trail
+
+**Inputs** are authorized event metadata, opaque subject IDs, operation ID, actor, action, outcome, reason, server time, policy version, safe evidence digest and previous tenant head. **Outputs** are append-only sequence, SHA-256 hash, head and independent checkpoint verification result.
+
+```text
+append(event, transaction):
+    validate fixed canonical schema version and length limits
+    head = SELECT tenant head FOR UPDATE
+    sequence = head.sequence + 1
+    meta = canonical_UTF8_json(domain, org, sequence, head.hash, sanitized_event)
+    digest = SHA256(meta)
+    insert audit_event with sequence, prev_hash and digest
+    update head; commit with its business outcome and outbox where applicable
+    checkpoint worker exports signed org/sequence/head to separately controlled storage
+
+verify(org, events, checkpoint):
+    walk contiguous sequence from defined genesis or trusted checkpoint
+    recalculate each digest using recorded format and compare predecessor
+    compare verified terminal sequence and hash against independent trusted manifest
+    report first divergence, expected/observed ranges and checkpoint coverage
+```
+
+Define canonical JSON key ordering, timestamp precision, integer encoding, Unicode handling and genesis before migration. Include domain separator and schema version. Role grants restrict app update/delete, but a privileged party with the whole database could rewrite an unanchored chain. Show anchored versus local-only verification explicitly. Use references to protected evidence and digests that avoid guessing low-entropy sensitive values. Test concurrent appends, reordered/severed links, modified payload and tail truncation relative to an independent anchor; test failure rollback and verifier compatibility.
+
+## Manager-approved learning loop
+
+**Inputs** are traceable confirmed outcomes, score version, recommended and actual actions, eligible observations, approved metrics and scope. Exclude simulations, unverifiable outcomes, transient events and prohibited signals from production evidence. Synthetic data may exercise the process.
+
+**Outputs** are candidate version, frozen dataset descriptor, offline comparison, reviewer disposition, activation and rollback lineage.
+
+```text
+propose_learning(base_version, sample, evaluation_policy):
+    freeze chronological training/holdout and selection rules
+    evaluate baseline and candidate on identical eligible holdout
+    measure calibration, explainability, coverage, workload, recovery and policy-safety checks
+    attach known confounders, subgroup caveats and impact examples
+    save candidate as pending with proposed thresholds, weights or strategy changes
+    scoped independent L1 reviewer must approve with justification
+    lock current version and verify predecessor, review and rollback candidate
+    activate at versioned effective time, enqueue bounded rescoring and preserve old decisions
+```
+
+Require minimum evidence thresholds, explicit sensitivity and review if sample/baseline comparability is weak. Use controlled policy-approved evaluation for causal claims. Roll back by activating a new immutable version copied from the last approved policy. Test label leakage, synthetic partition disclosure, declines, self-approval denial, competing approvals, audit provenance and reversible rollout.
+
+## Regional borrower sentiment analysis
+
+**Inputs** are approved or sufficiently supported source-language notes, reviewed label/confidence, note time, verified individual/city/state association, authorized scope and time window. **Outputs** are latest per-person trend with evidence, city and state mood indicators, counts, coverage and uncertainty.
+
+```text
+aggregate_sentiment(notes, authorized_scope, window):
+    classify eligible note as positive, neutral, negative, mixed or unknown about repayment mood
+    retain source language, evidence span and confidence; route ambiguity for review
+    select latest eligible observation per borrower in the window by time and stable ID
+    group by verified city and state independently using person rows
+    compute per-label counts, distinct people and sampled-to-eligible coverage
+    suppress small cells; display dominant positive/negative only when configured evidence supports it
+    otherwise display neutral, mixed, insufficient or unknown with denominator and freshness
+```
+
+Derive state from underlying people rather than averaging city percentages. Keep unknown geographies in a separate coverage bucket. Consider sarcasm, translations, repeat notes, repeated borrowers across several cases, consent and person location moves. Sentiment is for context/aggregate reviews only. Avoid using inferred mood to penalize people or regions. Test repeat-note bias, city/state recomputation, suppression, multilingual labels, role visibility and missing coverage.
+
+## Promise-to-pay escalation
+
+**Inputs** are case, active promise and amount, resolved due time and policy grace, confirmed eligible posting events, reversals, payment effective times, current balance, dispute/hardship holds and owner scope. **Outputs** are trackable promise status, delay/reversal reason, idempotent next-action or escalation work and case timeline.
+
+```text
+evaluate_promise(promise, now):
+    lock case and promise; process latest eligible balance and verified postings
+    eligible = allocate confirmed net credits once to this promise using its ledger window
+    if eligible reaches promised amount by effective cutoff: record fulfilled
+    else if now is before cutoff: record active or partial progress
+    else:
+        mark broken once; choose scoped owner and reason from current policy and holds
+        insert next-action or manager review work item using promise/version/cause key
+        run any proposed external contact through Firewall before execution
+    if late confirmation/reversal changes the outcome:
+        append correction and close or re-evaluate any unexecuted work without rewriting history
+```
+
+Use accepted promise time as window start, the inclusive due time after configured grace as cutoff, and same-currency credits only. A superseded promise's effective window ends immediately before the successor is accepted. Allocate credits to one qualifying window by effective time and stable event ID, and apply reversals to the same allocation as the original credit. A late webhook for an on-time confirmed payment can correct a prior result; a genuinely late payment records late resolution with the breach history preserved. An open dispute routes to an owner and can block contact without hiding a promise. Test exact cutoff, partial net credits, supersession, scanner replay, late/out-of-order gateway events, reversals, a paused case and missing manager fallback.

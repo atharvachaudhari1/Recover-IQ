@@ -1,5 +1,60 @@
 # Recover-IQ progress
 
+## Phase 8 recovery rehearsal
+
+The Digital Twin saves a frozen scoped cohort and estimates digital-first, field-first and rules-based plans with editable assumptions. L1 can replay a saved run, evaluate policy changes and propose rollback through a new version. Borrower support preserves original words and exposes options after manager approval. An open support request pauses contact and field allocation without increasing the priority score. Reviewed notes feed individual and regional mood views. Sparse cohorts stay suppressed.
+
+### Rehearse locally
+
+1. Start the loopback stack, apply migrations and seed with the commands below. Sign in as `cedar.l1@example.test`, using the local password from `.env.demo.local`.
+2. Open **Strategies**, choose Branch 1 / Portfolio 1, set assumptions and compare. Replay the saved snapshot to check reproducibility. The displayed rupee figures and workload are estimates from fictional cases.
+3. Open **Policy learning**, load the current revision, change a weight, compare and propose it. Approve the new revision as `cedar.l1peer@example.test` in a separate profile. A rollback follows the same independent approval.
+4. In the borrower profile open an owned case and request repayment support. In the L2 profile review the original statement and approve or decline the suggested next step. For mood, a scoped manager reviews accepted notes. The executive view shows only sufficiently large groups with review coverage.
+5. See [local voice and checkpoint instructions](#local-voice-and-checkpoints) for the remaining rehearsal steps.
+
+```sh
+npm ci
+npm run demo:start
+npx supabase migration up --local
+npm run demo:seed
+npm run dev
+```
+
+### Local voice and checkpoints
+
+Create a Python virtual environment outside the repository, then install `scripts/requirements-voice.txt`. Download the multilingual Faster-Whisper Small model to a local directory before starting the worker. Set `RECOVER_IQ_VOICE_PYTHON` to that environment's Python executable and `RECOVER_IQ_MODEL_PATH` to the model directory. Run `npm run demo:voice`. In an assigned agent case, prepare field capture, open **Draft from local audio**, upload or record synthetic audio, then review and apply the text. The worker runs on loopback, checks the agent's authorized case and discards uploaded audio after processing. Hindi and Marathi drafts receive a Devanagari script check. Typed capture remains available if the model fails or the draft needs correction.
+
+The following examples use the Git-ignored `secrets/` directory. Create it first and keep the private signing key and trusted public key under separate operator control where independence is required.
+
+```sh
+npm run demo:checkpoint -- keygen secrets/audit-private.pem secrets/audit-public.pem
+npm run demo:checkpoint -- export ORGANIZATION_UUID secrets/audit-private.pem secrets/audit-checkpoint.json
+npm run demo:checkpoint -- verify secrets/audit-checkpoint.json secrets/audit-public.pem
+```
+
+In **Audit**, compare the sequence and SHA-256 from a verified manifest to the local prefix. The browser check compares the database prefix. The CLI also checks the external Ed25519 signature against the supplied trusted public key.
+
+### Verification commands
+
+```sh
+npx supabase db lint --local --schema public,riq_private --level warning
+npm run test:integration
+npm run test:phase5
+npm run test:phase6
+npm run test:phase7
+npm run test:phase8
+npm run typecheck
+npm run build
+npm run build:local
+npm run test:browser:all
+python scripts/make-synthetic-speech.py PATH_TO_LOCAL_FIXTURES
+node scripts/test-voice-local.mjs PATH_TO_LOCAL_FIXTURES
+```
+
+Set `RECOVER_IQ_VOICE_FIXTURES` to the generated fixture directory when running the browser suites to exercise the Hindi upload. The voice API smoke test takes a directory with known-good `hi.wav` and `mr.wav` clips. The language check used a synthetic Hindi clip and a public Marathi reading excerpt. The Marathi synthetic clip produced a wrong-script draft on the Small model and exercises the typed fallback when passed as the optional third script argument. The public excerpt and model files stay outside the repository and case records. [Google FLEURS dataset](https://huggingface.co/datasets/google/fleurs)
+
+All 75 database tests and the Chromium suite across Phases 4–8 passed. TypeScript, both Vite builds and schema lint passed. The clean stack applied 15 migrations and enabled RLS on all 40 public tables. The signed Ed25519 manifest passed signature, prefix and local chain verification. Speech accuracy, physical-device geolocation quality and operating performance on representative data remain pilot validation items.
+
 ## Phase 7 verified settlement and reporting
 
 A local signed sandbox event is the source of settlement in the demo. A borrower, assigned agent or scoped manager creates an intent. Run `npm run demo:payment -- INTENT_UUID` to post it through the local signer and verifier. The payment screen labels the mode and lists verified receipts. Make one partial payment, then create a second intent for the remaining amount to show the shared case switch to paid. A signed refund references the capture's financial UUID and generates a separate adjustment receipt. Payment service credentials and external checkout remain outside this local demo.

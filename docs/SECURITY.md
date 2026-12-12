@@ -1,5 +1,11 @@
 # Security, privacy and responsible recovery
 
+## Phase 8 boundaries
+
+Simulations use scoped snapshot facts and have no operational command capability. Borrower support preserves the submitted language and original text, and a different manager must approve any visible support option. Approved mood labels and hardship facts stay out of scoring. The model's audio worker listens on IPv4 loopback and uses the authenticated browser's own case access. It returns a draft, with human review before saving. Raw audio is temporary, and only the reviewed note is retained.
+
+Ed25519 checkpoint verification is independent of the database when the operator uses a separately trusted public key and protects the old signed manifest. A local operator with control of both the database and signing storage can defeat that independence. The browser only compares the chain prefix.
+
 ## Phase 7 payment and live data controls
 
 The browser creates intents and reads scoped results. Only the private local verifier posts credits or refunds after HMAC verification, binding the intent, amount, currency, effective time and provider identities. The simulator signing secret lives outside the public API schema. Direct browser updates to case status and ledger records remain denied. Reconciliation work surfaces signed discrepancies for scoped managers.

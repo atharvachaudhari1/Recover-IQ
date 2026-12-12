@@ -1,5 +1,13 @@
 # Recovery algorithms
 
+## Phase 8 rehearsal algorithms
+
+The Twin snapshots up to 500 priority-ranked open cases in an authorized branch and portfolio. It evaluates current channel permissions and holds, selects one eligible account per borrower, checks field eligibility and freezes balances and allowed lanes. Each strategy uses 25 deterministic trials with a common draw for a case and seed. Field effort is limited by daily effort assumptions times the horizon. Modeled recovery is bounded by remaining due and the configured recovery fraction. The displayed range reports the observed minimum and maximum of the 25 synthetic trials.
+
+Support maps a disclosed circumstance to a proposed discussion or review. A different scoped manager must approve publication. Pending support contributes a hold, with no change to numerical priority. Mood uses human-reviewed original-language notes and separate opted-in geography. Select the latest authorized note per borrower before aggregating, recompute state totals from people and suppress cells with fewer than three eligible people. Three reviewed samples are required before showing a predominant mood.
+
+Learning evaluates candidate weights on a bounded snapshot of previously accepted factors and shows priority changes and verified posting coverage. It records the input digest and evidence with a proposal. Independent approval and stale-base checks use the existing version controls. A rollback proposes a new version containing an earlier approved configuration.
+
 ## Phase 7 settlement and operational metrics
 
 Only a verified sandbox capture adds a credit, and both provider event and financial identities are deduplicated. A valid refund references one positive posting and cumulative refunds cannot exceed it. Net collected equals credits less refunds. Remaining balance is opening due less net collected. The case is paid at a zero balance supported by verified postings. Invalid, expired or mismatched signed events make no financial change.

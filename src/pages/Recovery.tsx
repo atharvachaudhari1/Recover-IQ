@@ -655,6 +655,52 @@ export function Audit({ member }: { member: Membership }) {
       >
         Verify audit chain
       </button>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          const values = new FormData(event.currentTarget)
+          void command.run(async () => {
+            const { data, error } = await localClient().rpc(
+              "compare_audit_checkpoint",
+              {
+                p_org: member.org_id,
+                p_seq: Number(values.get("sequence")),
+                p_hash: String(values.get("hash")),
+              },
+            )
+            if (error) throw error
+            const result = object(data)
+            return result.prefix_matches === true &&
+              object(result.chain).valid === true
+              ? "Checkpoint prefix matches the verified local chain."
+              : "Checkpoint or local chain verification failed."
+          })
+        }}
+      >
+        <h2>Compare an externally verified checkpoint</h2>
+        <label>
+          Checkpoint sequence
+          <input
+            type="number"
+            name="sequence"
+            min="0"
+            max="9007199254740991"
+            step="1"
+            required
+          />
+        </label>
+        <label>
+          Checkpoint SHA-256
+          <input
+            name="hash"
+            pattern="[0-9a-f]{64}"
+            minLength={64}
+            maxLength={64}
+            required
+          />
+        </label>
+        <button disabled={command.busy}>Compare checkpoint prefix</button>
+      </form>
       {command.status}
       <Load
         key={command.revision}

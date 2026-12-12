@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router"
 import { Load, errorText, type Membership } from "@/components/Load"
+import { VoiceDraft } from "@/components/VoiceDraft"
 import {
   discardDraft,
   fieldChange,
@@ -171,6 +172,8 @@ function EvidenceForm({
   const [feedback, setFeedback] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [words, setWords] = useState("")
+  const [language, setLanguage] = useState("en")
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
@@ -193,6 +196,7 @@ function EvidenceForm({
         p_accuracy: location?.accuracy,
       })
       form.reset()
+      setWords("")
       setConsent(false)
       setPosition(undefined)
       setFeedback("Draft saved. Open Field sync to check its status.")
@@ -231,7 +235,11 @@ function EvidenceForm({
       </label>
       <label>
         Original language
-        <select name="language">
+        <select
+          name="language"
+          value={language}
+          onChange={(event) => setLanguage(event.target.value)}
+        >
           <option value="en">English</option>
           <option value="hi">हिन्दी</option>
           <option value="mr">मराठी</option>
@@ -240,8 +248,20 @@ function EvidenceForm({
       </label>
       <label>
         Original words or activity notes
-        <textarea name="words" required maxLength={2000} rows={5} />
+        <textarea
+          name="words"
+          value={words}
+          onChange={(event) => setWords(event.target.value)}
+          required
+          maxLength={2000}
+          rows={5}
+        />
       </label>
+      <VoiceDraft
+        caseId={lease.case_id}
+        language={language}
+        onApply={setWords}
+      />
       {kind === "visit" && (
         <>
           <label className="inline-check">

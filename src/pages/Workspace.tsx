@@ -13,6 +13,14 @@ import { Intake } from "./Intake"
 import { Audit, CaseRecovery, Policies, RankedQueue } from "./Recovery"
 import { CostCapture, Operations, PaymentSection, Receipt } from "./Settlement"
 import {
+  Learning,
+  MoodReview,
+  RegionalMood,
+  Strategies,
+  Support,
+  SupportReview,
+} from "./Intelligence"
+import {
   BorrowerRequests,
   FieldCapture,
   FieldHistory,
@@ -85,7 +93,7 @@ function Cases({
   view,
 }: {
   member: Membership
-  view?: "promise" | "dispute" | "notes" | "visit" | "payment"
+  view?: "promise" | "dispute" | "notes" | "visit" | "payment" | "support"
 }) {
   const { caseId } = useParams()
   useCaseRevision(caseId)
@@ -217,6 +225,19 @@ function Cases({
                 }
               />
             )}
+          {caseId &&
+            rows.length > 0 &&
+            ["agent", "l1", "l2", "borrower"].includes(member.role) && (
+              <Support
+                key={caseId + "support"}
+                member={member}
+                caseId={caseId}
+                form={view === "support"}
+              />
+            )}
+          {caseId && rows.length > 0 && ["l1", "l2"].includes(member.role) && (
+            <MoodReview caseId={caseId} />
+          )}
         </>
       )}
     </Load>
@@ -299,6 +320,8 @@ function Authorized({ members }: { members: Membership[] }) {
             <Link to="/l1/intake">Case intake</Link>
             <Link to="/l1/policies">Policies</Link>
             <Link to="/l1/audit">Audit</Link>
+            <Link to="/l1/strategies">Strategies</Link>
+            <Link to="/l1/learning">Policy learning</Link>
           </>
         )}
         {(member.role === "l1" || member.role === "l2") && (
@@ -310,6 +333,12 @@ function Authorized({ members }: { members: Membership[] }) {
         )}
         {["executive", "l1", "l2"].includes(member.role) && (
           <Link to={base + "/reports"}>Reports</Link>
+        )}
+        {["executive", "l1", "l2"].includes(member.role) && (
+          <Link to={base + "/sentiment"}>Regional mood</Link>
+        )}
+        {["l1", "l2"].includes(member.role) && (
+          <Link to={base + "/support"}>Support reviews</Link>
         )}
       </nav>
       <Routes key={member.id}>
@@ -336,6 +365,10 @@ function Authorized({ members }: { members: Membership[] }) {
             <Route
               path={base + "/receipts/:receiptId"}
               element={<ReceiptRoute role={member.role} />}
+            />
+            <Route
+              path={base + "/cases/:caseId/support"}
+              element={<Cases member={member} view="support" />}
             />
           </>
         )}
@@ -378,7 +411,24 @@ function Authorized({ members }: { members: Membership[] }) {
           <>
             <Route path="/l1/policies" element={<Policies member={member} />} />
             <Route path="/l1/audit" element={<Audit member={member} />} />
+            <Route
+              path="/l1/strategies"
+              element={<Strategies member={member} />}
+            />
+            <Route path="/l1/learning" element={<Learning member={member} />} />
           </>
+        )}
+        {["executive", "l1", "l2"].includes(member.role) && (
+          <Route
+            path={base + "/sentiment"}
+            element={<RegionalMood member={member} />}
+          />
+        )}
+        {["l1", "l2"].includes(member.role) && (
+          <Route
+            path={base + "/support"}
+            element={<SupportReview member={member} />}
+          />
         )}
         <Route
           path="*"

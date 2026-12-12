@@ -375,6 +375,49 @@ export type Database = {
           },
         ]
       }
+      borrower_geo: {
+        Row: {
+          borrower_id: string
+          city_name: string
+          org_id: string
+          sentiment_permitted: boolean
+          state_name: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          borrower_id: string
+          city_name: string
+          org_id: string
+          sentiment_permitted?: boolean
+          state_name: string
+          verified_at?: string
+        }
+        Update: {
+          borrower_id?: string
+          city_name?: string
+          org_id?: string
+          sentiment_permitted?: boolean
+          state_name?: string
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "borrower_geo_org_id_borrower_id_fkey"
+            columns: ["org_id", "borrower_id"]
+            isOneToOne: true
+            referencedRelation: "borrowers"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "borrower_geo_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       borrower_private: {
         Row: {
           borrower_id: string
@@ -1091,6 +1134,101 @@ export type Database = {
           },
         ]
       }
+      hardship_requests: {
+        Row: {
+          approved_option: string | null
+          case_id: string
+          circumstance: string
+          filed_by: string
+          id: string
+          language: string
+          op: string
+          org_id: string
+          original_words: string
+          reviewed_at: string | null
+          reviewer: string | null
+          state: string
+          submitted_at: string
+          suggested_option: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_option?: string | null
+          case_id: string
+          circumstance: string
+          filed_by: string
+          id?: string
+          language: string
+          op: string
+          org_id: string
+          original_words: string
+          reviewed_at?: string | null
+          reviewer?: string | null
+          state?: string
+          submitted_at?: string
+          suggested_option: string
+        }
+        Update: {
+          approved_option?: string | null
+          case_id?: string
+          circumstance?: string
+          filed_by?: string
+          id?: string
+          language?: string
+          op?: string
+          org_id?: string
+          original_words?: string
+          reviewed_at?: string | null
+          reviewer?: string | null
+          state?: string
+          submitted_at?: string
+          suggested_option?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hardship_requests_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_directory"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "hardship_requests_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "hardship_requests_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "ranked_cases"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "hardship_requests_org_id_filed_by_fkey"
+            columns: ["org_id", "filed_by"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "hardship_requests_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hardship_requests_org_id_reviewer_fkey"
+            columns: ["org_id", "reviewer"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
       intake_batches: {
         Row: {
           actor_id: string
@@ -1422,6 +1560,59 @@ export type Database = {
           },
         ]
       }
+      note_reviews: {
+        Row: {
+          activity_id: string
+          case_id: string
+          id: string
+          label: string
+          org_id: string
+          reviewed_at: string
+          reviewer: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          case_id: string
+          id?: string
+          label: string
+          org_id: string
+          reviewed_at?: string
+          reviewer: string
+        }
+        Update: {
+          activity_id?: string
+          case_id?: string
+          id?: string
+          label?: string
+          org_id?: string
+          reviewed_at?: string
+          reviewer?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_reviews_org_id_case_id_activity_id_fkey"
+            columns: ["org_id", "case_id", "activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["org_id", "case_id", "id"]
+          },
+          {
+            foreignKeyName: "note_reviews_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "note_reviews_org_id_reviewer_fkey"
+            columns: ["org_id", "reviewer"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
       operation_receipts: {
         Row: {
           action_id: string
@@ -1743,6 +1934,63 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      policy_evaluations: {
+        Row: {
+          actor_id: string
+          baseline_id: string | null
+          created_at: string
+          org_id: string
+          proposal_id: string
+          summary: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          baseline_id?: string | null
+          created_at?: string
+          org_id: string
+          proposal_id: string
+          summary: NonNullable<Json>
+        }
+        Update: {
+          actor_id?: string
+          baseline_id?: string | null
+          created_at?: string
+          org_id?: string
+          proposal_id?: string
+          summary?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "policy_evaluations_org_id_actor_id_fkey"
+            columns: ["org_id", "actor_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "policy_evaluations_org_id_baseline_id_fkey"
+            columns: ["org_id", "baseline_id"]
+            isOneToOne: false
+            referencedRelation: "policy_versions"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "policy_evaluations_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "policy_evaluations_org_id_proposal_id_fkey"
+            columns: ["org_id", "proposal_id"]
+            isOneToOne: false
+            referencedRelation: "policy_versions"
+            referencedColumns: ["org_id", "id"]
           },
         ]
       }
@@ -2213,6 +2461,77 @@ export type Database = {
           },
         ]
       }
+      strategy_runs: {
+        Row: {
+          actor_id: string
+          assumptions: NonNullable<Json>
+          branch_id: string
+          created_at: string
+          id: string
+          mode: string
+          org_id: string
+          policy_id: string
+          portfolio_id: string
+          results: NonNullable<Json>
+          seed: number
+          snapshot: NonNullable<Json>
+          snapshot_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          assumptions: NonNullable<Json>
+          branch_id: string
+          created_at?: string
+          id?: string
+          mode?: string
+          org_id: string
+          policy_id: string
+          portfolio_id: string
+          results: NonNullable<Json>
+          seed: number
+          snapshot: NonNullable<Json>
+          snapshot_hash: string
+        }
+        Update: {
+          actor_id?: string
+          assumptions?: NonNullable<Json>
+          branch_id?: string
+          created_at?: string
+          id?: string
+          mode?: string
+          org_id?: string
+          policy_id?: string
+          portfolio_id?: string
+          results?: NonNullable<Json>
+          seed?: number
+          snapshot?: NonNullable<Json>
+          snapshot_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strategy_runs_org_id_actor_id_fkey"
+            columns: ["org_id", "actor_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "strategy_runs_org_id_branch_id_portfolio_id_policy_id_fkey"
+            columns: ["org_id", "branch_id", "portfolio_id", "policy_id"]
+            isOneToOne: false
+            referencedRelation: "policy_versions"
+            referencedColumns: ["org_id", "branch_id", "portfolio_id", "id"]
+          },
+          {
+            foreignKeyName: "strategy_runs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       work_items: {
         Row: {
           case_id: string
@@ -2380,8 +2699,21 @@ export type Database = {
         }
         Returns: Json
       }
+      compare_audit_checkpoint: {
+        Args: { p_hash: string; p_org: string; p_seq: number }
+        Returns: Json
+      }
       create_payment_intent: {
         Args: { p_amount: number; p_case: string; p_operation: string }
+        Returns: Json
+      }
+      evaluate_learning: {
+        Args: {
+          p_branch: string
+          p_config: Json
+          p_org: string
+          p_portfolio: string
+        }
         Returns: Json
       }
       field_performance: {
@@ -2396,6 +2728,16 @@ export type Database = {
           visits: number
         }[]
       }
+      file_support_request: {
+        Args: {
+          p_case: string
+          p_circumstance: string
+          p_language: string
+          p_op: string
+          p_words: string
+        }
+        Returns: Json
+      }
       import_cases: {
         Args: {
           p_branch: string
@@ -2407,10 +2749,21 @@ export type Database = {
         }
         Returns: string
       }
+      individual_mood: { Args: { p_case: string }; Returns: Json }
       issue_field_lease: { Args: { p_case: string }; Returns: Json }
       operations_summary: {
         Args: { p_branch?: string; p_org: string; p_portfolio?: string }
         Returns: Json
+      }
+      propose_learning: {
+        Args: {
+          p_branch: string
+          p_config: Json
+          p_expires: string
+          p_org: string
+          p_portfolio: string
+        }
+        Returns: string
       }
       propose_policy: {
         Args: {
@@ -2422,6 +2775,10 @@ export type Database = {
         }
         Returns: string
       }
+      propose_rollback: {
+        Args: { p_expires: string; p_version: string }
+        Returns: string
+      }
       record_sandbox_cost: {
         Args: {
           p_amount: number
@@ -2431,6 +2788,8 @@ export type Database = {
         }
         Returns: Json
       }
+      regional_mood: { Args: { p_days?: number; p_org: string }; Returns: Json }
+      replay_strategy_simulation: { Args: { p_run: string }; Returns: Json }
       request_recovery_action: {
         Args: {
           p_case: string
@@ -2445,6 +2804,24 @@ export type Database = {
       resolve_dispute: {
         Args: { p_dispute: string; p_resolution: string }
         Returns: Json
+      }
+      review_repayment_mood: {
+        Args: { p_activity: string; p_label: string }
+        Returns: string
+      }
+      review_support_request: {
+        Args: { p_approve: boolean; p_id: string }
+        Returns: Json
+      }
+      run_strategy_simulation: {
+        Args: {
+          p_assumptions: Json
+          p_branch: string
+          p_org: string
+          p_portfolio: string
+          p_seed: number
+        }
+        Returns: string
       }
       submit_borrower_request: {
         Args: {
@@ -2470,6 +2847,7 @@ export type Database = {
         }
         Returns: Json
       }
+      support_status: { Args: { p_case: string }; Returns: Json }
       verify_audit: { Args: { p_org: string }; Returns: Json }
     }
     Enums: {

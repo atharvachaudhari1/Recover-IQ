@@ -1,5 +1,9 @@
 # Recover-IQ database
 
+## Phase 8 schema
+
+Migrations 012–015 add `strategy_runs`, `hardship_requests`, `borrower_geo`, `note_reviews` and `policy_evaluations`, for 40 public RLS tables. The strategy snapshot is immutable and excluded from the browser projection. Regional review and geography stay behind checked functions. Policy evaluations link to one versioned proposal. The checkpoint signer keeps its private key and signed artifacts outside the database. Existing case and payment tables remain the operational authority.
+
 ## Phase 7 schema
 
 Migrations 010 and 011 add `payment_intents`, `payment_events`, `payment_postings`, `receipts`, `cost_entries` and `case_updates` for 35 public RLS tables. `riq_private.sandbox_signing` holds one random local-only key. The local signer and private database verifier use HMAC-SHA256 over the raw event bytes. The case projection exposes the exact ledger-derived balance and paid date. A refund posts a linked negative entry, preserves the original receipt and reopens a case with a remaining balance.
@@ -55,7 +59,7 @@ The transaction locks the active membership and its scope, serializes intake per
 
 ### Design boundaries
 
-The local model uses a single lender namespace per organization. Adding a second feed needs an explicit namespace/alias migration before ingestion. Partner credentials, transfers, verified payment state, closures and a tamper-evident audit chain remain future work. The following Phase 3 design describes the full 37-table target. Supabase-managed auth users, object storage, views and indexes sit outside that count.
+The local model uses a single lender namespace per organization. Adding a second feed needs an explicit namespace and alias migration before ingestion. Partner credentials, transfers, administrative closure and live provider integration remain future work. The Phase 3 design below describes the original 37-table target. Supabase-managed auth users, object storage, views and indexes sit outside that count.
 
 ## Types and integrity conventions
 

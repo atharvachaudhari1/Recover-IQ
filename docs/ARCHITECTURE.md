@@ -1,5 +1,11 @@
 # Proposed system architecture
 
+## Implemented transaction and rehearsal paths
+
+Local PostgreSQL issues checkout intents and accepts events only from the private HMAC verifier. Posting, receipts, case balance, promise reconciliation and the audit entry commit atomically. A scoped revision message tells clients to retrieve fresh authorized state. Modeled strategy results use a frozen read projection and a simulation table. Their estimates never enter the ledger, dispatch outbox or reporting totals.
+
+The optional speech process runs on the same workstation through a loopback-only endpoint. It reuses a browser session to check current access and returns a draft for human review. Support options, mood labels and candidate policies require recorded human decisions. Local audit verification and signed checkpoint verification have separate trust inputs.
+
 ## Phase 5 transaction paths
 
 Intake and trusted input updates trigger PostgreSQL scoring. A policy approval activates one branch/portfolio revision, appends audit evidence and reassesses its cases. React reads a security-invoker ranked projection and authorized history.

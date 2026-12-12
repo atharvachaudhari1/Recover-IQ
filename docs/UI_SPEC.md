@@ -1,5 +1,13 @@
 # Proposed application interface
 
+## Phase 8 application routes
+
+- `/l1/strategies` compares seeded strategies and replays frozen results.
+- `/l1/learning` compares and proposes evaluated policy revisions and rollback. `/l1/policies` handles independent approval.
+- `/{l1,l2}/support` handles pending assistance requests. `/{borrower,agent,l1,l2}/cases/:caseId/support` files and tracks case support.
+- `/{executive,l1,l2}/sentiment` shows scoped city/state evidence. Scoped L1 and L2 case details support label review for accepted notes.
+- `/agent/cases/:caseId/notes` supports reviewed local audio drafts. `/l1/audit` compares a signed checkpoint's verified prefix with the current local chain.
+
 ## Phase 7 application routes
 
 - `/{borrower,agent,l1,l2}/cases/:caseId/pay` creates or lists local simulation intents and follows refreshed balance and receipt state.

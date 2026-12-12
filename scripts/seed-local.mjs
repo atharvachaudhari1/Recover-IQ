@@ -143,6 +143,11 @@ for (const org of ["cedar", "lotus"]) {
       insert into contact_preferences(org_id,borrower_id,channel,purpose,permitted,expires_at)
       select org_id,id,'visit','field_location_evidence',true,now()+interval '30 days'
       from borrowers where org_id='${orgId}' and source_key in ('P001','P002')
+      on conflict do nothing;
+      insert into borrower_geo(org_id,borrower_id,state_name,city_name,sentiment_permitted)
+      select org_id,id,'Synthetic Region',
+        case source_key when 'P005' then 'River Ward' else 'Cedar Ward' end,true
+      from borrowers where org_id='${orgId}' and source_key in ('P001','P002','P005')
       on conflict do nothing;`)
   for (const n of [1, 2]) {
     const branch = id(org + "/branch" + n)

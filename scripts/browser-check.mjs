@@ -4,6 +4,7 @@ import { chromium } from "playwright-core"
 import { preview } from "vite"
 import { checkPhase5Browser } from "./phase5-browser.mjs"
 import { checkPhase6Browser } from "./phase6-browser.mjs"
+import { checkPhase7Browser } from "./phase7-browser.mjs"
 
 const server = await preview({
   preview: { host: "127.0.0.1", port: 47624, strictPort: true },
@@ -57,7 +58,10 @@ try {
       if (role === "l1") {
         await page.getByRole("link", { name: "Case intake" }).click()
         await page
-          .getByRole("combobox")
+          .getByRole("heading", { name: "Case intake", exact: true })
+          .waitFor()
+        await page
+          .getByLabel("Branch and portfolio")
           .selectOption({ label: "Branch 1 / Portfolio 1" })
         await page
           .getByLabel("CSV file")
@@ -96,8 +100,13 @@ try {
   console.log(
     "16 landing, production preview, app-shell offline reload and role browser flows passed.",
   )
-  if (process.argv.includes("--phase5")) await checkPhase5Browser(browser, url)
-  if (process.argv.includes("--phase6")) await checkPhase6Browser(browser, url)
+  const all = process.argv.includes("--all")
+  if (all || process.argv.includes("--phase5"))
+    await checkPhase5Browser(browser, url)
+  if (all || process.argv.includes("--phase6"))
+    await checkPhase6Browser(browser, url)
+  if (all || process.argv.includes("--phase7"))
+    await checkPhase7Browser(browser, url)
 } finally {
   await browser?.close()
   await server.close()

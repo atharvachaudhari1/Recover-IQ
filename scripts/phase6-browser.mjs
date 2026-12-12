@@ -97,6 +97,8 @@ export async function checkPhase6Browser(browser, url) {
     await l2.page.goto(url + "/l2/cases/" + target)
     await l2.page.getByText(words, { exact: true }).waitFor()
     await l2.page
+      .locator("li")
+      .filter({ hasText: "Synthetic location check " + tag })
       .getByText(/Device-reported coarse location 19.11, 72.9/)
       .waitFor()
 
@@ -125,6 +127,8 @@ export async function checkPhase6Browser(browser, url) {
     await l2.page.getByText("Dispute resolved.", { exact: true }).waitFor()
     await borrower.page.reload()
     await borrower.page
+      .locator("li")
+      .filter({ hasText: marker })
       .getByText("servicing · resolved", { exact: true })
       .waitFor()
     assert.equal(

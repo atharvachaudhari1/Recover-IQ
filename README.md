@@ -1,6 +1,6 @@
 # Recover-IQ
 
-Recover-IQ is an AI-powered debt collection platform for banks and NBFCs, started for Quasar 5.0. The local workspace supports canonical intake, explainable recovery scoring, agent allocation, policy-gated simulated outreach, encrypted field drafts, and borrower promises and disputes. See the [local demo and verification commands](docs/PROGRESS.md#phase-6-field-and-borrower-delivery).
+Recover-IQ is an AI-powered debt collection platform for banks and NBFCs, started for Quasar 5.0. The local workspace supports canonical intake, explainable recovery scoring, agent allocation, policy-gated simulated outreach, encrypted field drafts, borrower requests, signed local settlement and scoped reporting. See the [local demo and verification commands](docs/PROGRESS.md#phase-7-verified-settlement-and-reporting).
 
 ## Local development
 

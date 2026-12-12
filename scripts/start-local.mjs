@@ -136,7 +136,7 @@ server.on("upgrade", (incoming, downstream, pending) => {
       ).trim()
     const [owner, image, state] = label?.split(" ") ?? []
     if (owner !== project) return downstream.destroy()
-    bootstrap = /\/gotrue:v[0-9]/.test(image) && state === "created"
+    bootstrap = /\/(gotrue|realtime):v[0-9]/.test(image) && state === "created"
   } catch {
     return downstream.destroy()
   }
@@ -160,7 +160,7 @@ server.on("upgrade", (incoming, downstream, pending) => {
       /^HTTP\/1\.1 101/.test(handshake.toString("latin1", 0, bodyOffset))
     ) {
       // In proxied Docker mode, CLI v3 waits on attach output before requesting
-      // start. Start this verified, one-shot Auth bootstrap after attach opens.
+      // start. Start the project's one-shot Auth or Realtime bootstrap after attach opens.
       bootstrapStarts.set(
         target,
         new Promise((resolve) => {

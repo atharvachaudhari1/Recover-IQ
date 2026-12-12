@@ -14,14 +14,18 @@
     "demo:start": "node scripts/start-local.mjs",
     "demo:dispatch": "node scripts/dispatch-local.mjs",
     "demo:escalate": "node scripts/scan-promises.mjs",
+    "demo:payment": "node scripts/payment-sandbox.mjs",
     "demo:seed": "node scripts/seed-local.mjs",
     "test:phase5": "node --test scripts/phase5.test.mjs",
     "test:phase6": "node --test scripts/phase6.test.mjs",
+    "test:phase7": "node --test scripts/phase7.test.mjs",
     "test:integration": "node --test scripts/phase4.test.mjs",
     "build:local": "tsc -b && vite build --mode development",
     "test:browser": "node scripts/browser-check.mjs",
+    "test:browser:all": "node scripts/browser-check.mjs --all",
     "test:phase5:browser": "node scripts/browser-check.mjs --phase5",
-    "test:phase6:browser": "node scripts/browser-check.mjs --phase6"
+    "test:phase6:browser": "node scripts/browser-check.mjs --phase6",
+    "test:phase7:browser": "node scripts/browser-check.mjs --phase7"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

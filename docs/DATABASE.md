@@ -1,5 +1,9 @@
 # Recover-IQ database
 
+## Phase 7 schema
+
+Migrations 010 and 011 add `payment_intents`, `payment_events`, `payment_postings`, `receipts`, `cost_entries` and `case_updates` for 35 public RLS tables. `riq_private.sandbox_signing` holds one random local-only key. The local signer and private database verifier use HMAC-SHA256 over the raw event bytes. The case projection exposes the exact ledger-derived balance and paid date. A refund posts a linked negative entry, preserves the original receipt and reopens a case with a remaining balance.
+
 ## Phase 6 schema
 
 Migrations 008 and 009 add five public RLS tables, bringing the local total to 29. `field_leases` pins assignment, case version and expiry. `activities` stores original words and optional coarse device evidence. `delivery_receipts` binds an actor's operation and content hash to an accepted result. `promises` and `disputes` use tenant-scoped case relationships and authenticated writes. `work_items` gained typed promise and dispute references with uniqueness for repeated escalation. Intake continues to use one canonical case for each loan.

@@ -50,6 +50,7 @@ export function RankedQueue({ member }: { member: Membership }) {
           .from("ranked_cases")
           .select("*")
           .eq("org_id", member.org_id)
+          .eq("status", "open")
           .order("score", { ascending: false, nullsFirst: false })
           .order("dpd", { ascending: false, nullsFirst: false })
           .order("id")

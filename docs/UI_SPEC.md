@@ -1,5 +1,12 @@
 # Proposed application interface
 
+## Phase 7 application routes
+
+- `/{borrower,agent,l1,l2}/cases/:caseId/pay` creates or lists local simulation intents and follows refreshed balance and receipt state.
+- `/{borrower,agent,l1,l2}/receipts/:receiptId` shows an authorized printable simulation receipt or refund adjustment.
+- `/{executive,l1,l2}/reports` shows scoped collections, costs, ageing, field activity and activity-based ranks. `/agent/progress` shows the agent's own totals.
+- Case detail pages receive scoped revision invalidation and requery their authorized snapshots. Managers can record local simulated cost evidence there.
+
 ## Phase 6 application routes
 
 - `/agent/cases/:caseId/notes` and `/agent/cases/:caseId/visit` prepare field leases and capture original-language notes, call logs and optional coarse device position.

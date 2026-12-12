@@ -1,5 +1,13 @@
 # Recovery algorithms
 
+## Phase 7 settlement and operational metrics
+
+Only a verified sandbox capture adds a credit, and both provider event and financial identities are deduplicated. A valid refund references one positive posting and cumulative refunds cannot exceed it. Net collected equals credits less refunds. Remaining balance is opening due less net collected. The case is paid at a zero balance supported by verified postings. Invalid, expired or mismatched signed events make no financial change.
+
+Promise reconciliation uses the signed effective time, one promise window per capture and linked adjustments. A late-delivered capture can satisfy a promise if it was effective within the original window. Refunds may move a fulfilled promise back to partial or broken. Confirmed net balance and known broken promises feed the next risk assessment.
+
+The amount-based collection rate divides scoped net collections by the cohort's opening due. Cost per recovered case divides recorded costs by fully settled cases and shows unavailable when the denominator or cost evidence is absent. Ageing counts open cases by DPD. Agent rankings use counts of accepted calls, visits and notes with dense ties. Agent self-view shows own contributions and workload without a cohort rank.
+
 ## Phase 6 replay and review
 
 Accepted field operations bind the original operation UUID to a digest of the case, assignment lease, original language and observed values. Replay checks the current subject and assignment before retrieving a receipt. A stale case, expired lease or revoked permission leaves the server unchanged. Date-only promises resolve to the last microsecond of the selected local date under the effective policy timezone. An overdue unfulfilled promise creates one work item, routed to an authorized L2 or L1 fallback. Disputes are routed independently and preserve unrelated holds when resolved.

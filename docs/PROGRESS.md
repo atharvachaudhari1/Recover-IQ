@@ -1,5 +1,28 @@
 # Recover-IQ progress
 
+## Phase 7 verified settlement and reporting
+
+A local signed sandbox event is the source of settlement in the demo. A borrower, assigned agent or scoped manager creates an intent. Run `npm run demo:payment -- INTENT_UUID` to post it through the local signer and verifier. The payment screen labels the mode and lists verified receipts. Make one partial payment, then create a second intent for the remaining amount to show the shared case switch to paid. A signed refund references the capture's financial UUID and generates a separate adjustment receipt. Payment service credentials and external checkout remain outside this local demo.
+
+Managers can record simulated costs from a case. Executive, L1 and L2 reports use authorized case cohorts, recorded cost and verified credits. The agent progress page shows the signed-in agent's accepted activity and workload. Scoped Realtime messages carry only case identity, tenant and revision. Clients refetch authorized data. Case details also recheck scope periodically.
+
+```sh
+npm run demo:start
+npx supabase migration up --local
+npm run demo:seed
+npx supabase db lint --local --schema public,riq_private --level warning
+npm run test:integration
+npm run test:phase5
+npm run test:phase6
+npm run test:phase7
+npm run typecheck
+npm run build
+npm run build:local
+npm run test:phase7:browser
+```
+
+The Phase 7 database suite passed 11/11 checks. It tested malformed signatures, direct browser denial, concurrent posting, distinct-event financial deduplication, partial and full payments, signed failure and refund, shared case balances, scoped metrics and Realtime isolation. The Phase 7 browser walkthrough passed with separate borrower, manager and executive sessions. A clean Supabase start applied all 11 migrations and enabled RLS on all 35 public tables. TypeScript, both builds and schema lint passed. External checkout still requires authorized gateway test credentials.
+
 ## Phase 6 field and borrower delivery
 
 The field workflow records original-language notes, call logs and consented coarse browser positions. An assigned agent prepares a time-limited case snapshot online, then captures drafts from **Field sync**. The pending data uses encrypted Dexie storage. Reconnect replays through the original operation UUID under current server scope and case version. Managers read accepted evidence, and the borrower can track their own promises and disputes.

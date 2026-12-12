@@ -8,8 +8,10 @@ import {
   useParams,
 } from "react-router"
 import { localClient } from "@/services/local"
+import { useCaseRevision } from "@/hooks/useCaseRevision"
 import { Intake } from "./Intake"
 import { Audit, CaseRecovery, Policies, RankedQueue } from "./Recovery"
+import { CostCapture, Operations, PaymentSection, Receipt } from "./Settlement"
 import {
   BorrowerRequests,
   FieldCapture,
@@ -83,9 +85,10 @@ function Cases({
   view,
 }: {
   member: Membership
-  view?: "promise" | "dispute" | "notes" | "visit"
+  view?: "promise" | "dispute" | "notes" | "visit" | "payment"
 }) {
   const { caseId } = useParams()
+  useCaseRevision(caseId)
   if (!caseId && member.role !== "borrower")
     return <RankedQueue member={member} />
   return (
@@ -117,11 +120,17 @@ function Cases({
             <article key={row.id}>
               <Link to={`/${member.role}/cases/${row.id}`}>Case {row.id}</Link>
               <p>
-                {row.status} · {row.dpd} days overdue
+                {row.status} · {row.dpd}{" "}
+                {row.status === "paid" ? "DPD at last intake" : "days overdue"}
               </p>
               <p>
                 Opening amount {Number(row.opening_due_minor) / 100}{" "}
                 {row.currency}
+              </p>
+              <p>
+                Verified simulation amount{" "}
+                {Number(row.confirmed_net_minor) / 100} {row.currency} ·
+                Remaining {Number(row.due_minor) / 100} {row.currency}
               </p>
             </article>
           ))}
@@ -159,6 +168,19 @@ function Cases({
           )}
           {caseId && rows.length > 0 && member.role !== "borrower" && (
             <CaseRecovery member={member} caseId={caseId} />
+          )}
+          {caseId &&
+            rows[0] &&
+            ["agent", "l1", "l2", "borrower"].includes(member.role) && (
+              <PaymentSection
+                member={member}
+                caseId={caseId}
+                due={rows[0].due_minor ?? 0}
+                mode={view === "payment" ? "payment" : undefined}
+              />
+            )}
+          {caseId && rows[0] && ["l1", "l2"].includes(member.role) && (
+            <CostCapture caseId={caseId} />
           )}
           {caseId && rows[0] && member.role === "agent" && (
             <>
@@ -199,6 +221,11 @@ function Cases({
       )}
     </Load>
   )
+}
+
+function ReceiptRoute({ role }: { role: string }) {
+  const { receiptId } = useParams()
+  return receiptId ? <Receipt receiptId={receiptId} role={role} /> : null
 }
 
 function Authorized({ members }: { members: Membership[] }) {
@@ -278,6 +305,12 @@ function Authorized({ members }: { members: Membership[] }) {
           <Link to={base + "/reviews"}>Review queue</Link>
         )}
         {member.role === "agent" && <Link to="/agent/sync">Field sync</Link>}
+        {member.role === "agent" && (
+          <Link to="/agent/progress">Field progress</Link>
+        )}
+        {["executive", "l1", "l2"].includes(member.role) && (
+          <Link to={base + "/reports"}>Reports</Link>
+        )}
       </nav>
       <Routes key={member.id}>
         <Route path={base} element={<Cases member={member} />} />
@@ -296,6 +329,14 @@ function Authorized({ members }: { members: Membership[] }) {
               path={base + "/cases/:caseId/disputes"}
               element={<Cases member={member} view="dispute" />}
             />
+            <Route
+              path={base + "/cases/:caseId/pay"}
+              element={<Cases member={member} view="payment" />}
+            />
+            <Route
+              path={base + "/receipts/:receiptId"}
+              element={<ReceiptRoute role={member.role} />}
+            />
           </>
         )}
         {(member.role === "l1" || member.role === "l2") && (
@@ -306,6 +347,10 @@ function Authorized({ members }: { members: Membership[] }) {
         )}
         {member.role === "agent" && (
           <>
+            <Route
+              path="/agent/progress"
+              element={<Operations member={member} />}
+            />
             <Route
               path="/agent/sync"
               element={<SyncWorkspace member={member} />}
@@ -319,6 +364,12 @@ function Authorized({ members }: { members: Membership[] }) {
               element={<Cases member={member} view="visit" />}
             />
           </>
+        )}
+        {["executive", "l1", "l2"].includes(member.role) && (
+          <Route
+            path={base + "/reports"}
+            element={<Operations member={member} />}
+          />
         )}
         {member.role === "l1" && (
           <Route path="/l1/intake" element={<Intake member={member} />} />

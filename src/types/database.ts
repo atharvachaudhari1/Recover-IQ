@@ -653,12 +653,62 @@ export type Database = {
           },
         ]
       }
+      case_updates: {
+        Row: {
+          case_id: string
+          org_id: string
+          revision: number
+        }
+        ComputedFields: never
+        Insert: {
+          case_id: string
+          org_id: string
+          revision?: number
+        }
+        Update: {
+          case_id?: string
+          org_id?: string
+          revision?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "case_updates_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_directory"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "case_updates_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "case_updates_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "ranked_cases"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "case_updates_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cases: {
         Row: {
           account_id: string
+          confirmed_net_minor: number
           created_at: string
           id: string
           org_id: string
+          paid_at: string | null
           status: string
           updated_at: string
           version: number
@@ -666,18 +716,22 @@ export type Database = {
         ComputedFields: never
         Insert: {
           account_id: string
+          confirmed_net_minor?: number
           created_at?: string
           id?: string
           org_id: string
+          paid_at?: string | null
           status?: string
           updated_at?: string
           version?: number
         }
         Update: {
           account_id?: string
+          confirmed_net_minor?: number
           created_at?: string
           id?: string
           org_id?: string
+          paid_at?: string | null
           status?: string
           updated_at?: string
           version?: number
@@ -738,6 +792,82 @@ export type Database = {
           },
           {
             foreignKeyName: "contact_preferences_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cost_entries: {
+        Row: {
+          actor_id: string
+          amount_minor: number
+          case_id: string
+          category: string
+          currency: string
+          id: string
+          mode: string
+          operation_id: string
+          org_id: string
+          recorded_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          amount_minor: number
+          case_id: string
+          category: string
+          currency?: string
+          id?: string
+          mode?: string
+          operation_id: string
+          org_id: string
+          recorded_at?: string
+        }
+        Update: {
+          actor_id?: string
+          amount_minor?: number
+          case_id?: string
+          category?: string
+          currency?: string
+          id?: string
+          mode?: string
+          operation_id?: string
+          org_id?: string
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cost_entries_org_id_actor_id_fkey"
+            columns: ["org_id", "actor_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "cost_entries_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_directory"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "cost_entries_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "cost_entries_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "ranked_cases"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "cost_entries_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
@@ -1413,6 +1543,209 @@ export type Database = {
           },
         ]
       }
+      payment_events: {
+        Row: {
+          body_hash: string
+          case_id: string
+          effective_at: string
+          id: string
+          intent_id: string
+          kind: string
+          org_id: string
+          outcome: string
+          provider_event_id: string
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_hash: string
+          case_id: string
+          effective_at: string
+          id?: string
+          intent_id: string
+          kind: string
+          org_id: string
+          outcome?: string
+          provider_event_id: string
+          received_at?: string
+        }
+        Update: {
+          body_hash?: string
+          case_id?: string
+          effective_at?: string
+          id?: string
+          intent_id?: string
+          kind?: string
+          org_id?: string
+          outcome?: string
+          provider_event_id?: string
+          received_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_org_id_case_id_intent_id_fkey"
+            columns: ["org_id", "case_id", "intent_id"]
+            isOneToOne: false
+            referencedRelation: "payment_intents"
+            referencedColumns: ["org_id", "case_id", "id"]
+          },
+          {
+            foreignKeyName: "payment_events_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_intents: {
+        Row: {
+          actor_id: string
+          amount_minor: number
+          case_id: string
+          created_at: string
+          currency: string
+          expires_at: string
+          id: string
+          mode: string
+          operation_id: string
+          org_id: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          amount_minor: number
+          case_id: string
+          created_at: string
+          currency?: string
+          expires_at: string
+          id?: string
+          mode?: string
+          operation_id: string
+          org_id: string
+          state?: string
+        }
+        Update: {
+          actor_id?: string
+          amount_minor?: number
+          case_id?: string
+          created_at?: string
+          currency?: string
+          expires_at?: string
+          id?: string
+          mode?: string
+          operation_id?: string
+          org_id?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_intents_org_id_actor_id_fkey"
+            columns: ["org_id", "actor_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "payment_intents_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_directory"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "payment_intents_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "payment_intents_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "ranked_cases"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "payment_intents_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_postings: {
+        Row: {
+          amount_minor: number
+          case_id: string
+          currency: string
+          effective_at: string
+          event_id: string
+          financial_id: string
+          id: string
+          intent_id: string
+          org_id: string
+          reverses: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          case_id: string
+          currency?: string
+          effective_at: string
+          event_id: string
+          financial_id: string
+          id?: string
+          intent_id: string
+          org_id: string
+          reverses?: string | null
+        }
+        Update: {
+          amount_minor?: number
+          case_id?: string
+          currency?: string
+          effective_at?: string
+          event_id?: string
+          financial_id?: string
+          id?: string
+          intent_id?: string
+          org_id?: string
+          reverses?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_postings_org_id_case_id_event_id_fkey"
+            columns: ["org_id", "case_id", "event_id"]
+            isOneToOne: false
+            referencedRelation: "payment_events"
+            referencedColumns: ["org_id", "case_id", "id"]
+          },
+          {
+            foreignKeyName: "payment_postings_org_id_case_id_intent_id_fkey"
+            columns: ["org_id", "case_id", "intent_id"]
+            isOneToOne: false
+            referencedRelation: "payment_intents"
+            referencedColumns: ["org_id", "case_id", "id"]
+          },
+          {
+            foreignKeyName: "payment_postings_org_id_case_id_reverses_fkey"
+            columns: ["org_id", "case_id", "reverses"]
+            isOneToOne: false
+            referencedRelation: "payment_postings"
+            referencedColumns: ["org_id", "case_id", "id"]
+          },
+          {
+            foreignKeyName: "payment_postings_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       policy_versions: {
         Row: {
           activated_at: string | null
@@ -1624,6 +1957,76 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "policy_versions"
             referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      receipts: {
+        Row: {
+          amount_minor: number
+          case_id: string
+          currency: string
+          id: string
+          issued_at: string
+          mode: string
+          org_id: string
+          posting_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          case_id: string
+          currency?: string
+          id?: string
+          issued_at?: string
+          mode?: string
+          org_id: string
+          posting_id: string
+        }
+        Update: {
+          amount_minor?: number
+          case_id?: string
+          currency?: string
+          id?: string
+          issued_at?: string
+          mode?: string
+          org_id?: string
+          posting_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receipts_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "case_directory"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "receipts_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "receipts_org_id_case_id_fkey"
+            columns: ["org_id", "case_id"]
+            isOneToOne: false
+            referencedRelation: "ranked_cases"
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "receipts_org_id_case_id_posting_id_fkey"
+            columns: ["org_id", "case_id", "posting_id"]
+            isOneToOne: false
+            referencedRelation: "payment_postings"
+            referencedColumns: ["org_id", "case_id", "id"]
+          },
+          {
+            foreignKeyName: "receipts_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1901,12 +2304,15 @@ export type Database = {
     Views: {
       case_directory: {
         Row: {
+          confirmed_net_minor: number
           created_at: string
           currency: string
           dpd: number
+          due_minor: number | null
           id: string
           opening_due_minor: number
           org_id: string
+          paid_at: string | null
           source_version: number
           status: string
         }
@@ -1974,6 +2380,22 @@ export type Database = {
         }
         Returns: Json
       }
+      create_payment_intent: {
+        Args: { p_amount: number; p_case: string; p_operation: string }
+        Returns: Json
+      }
+      field_performance: {
+        Args: { p_org: string }
+        Returns: {
+          active_assignments: number
+          agent_id: string
+          alias: string
+          calls: number
+          notes: number
+          rank: number
+          visits: number
+        }[]
+      }
       import_cases: {
         Args: {
           p_branch: string
@@ -1986,6 +2408,10 @@ export type Database = {
         Returns: string
       }
       issue_field_lease: { Args: { p_case: string }; Returns: Json }
+      operations_summary: {
+        Args: { p_branch?: string; p_org: string; p_portfolio?: string }
+        Returns: Json
+      }
       propose_policy: {
         Args: {
           p_branch: string
@@ -1995,6 +2421,15 @@ export type Database = {
           p_portfolio: string
         }
         Returns: string
+      }
+      record_sandbox_cost: {
+        Args: {
+          p_amount: number
+          p_case: string
+          p_category: string
+          p_operation: string
+        }
+        Returns: Json
       }
       request_recovery_action: {
         Args: {

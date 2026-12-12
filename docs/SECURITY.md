@@ -1,5 +1,11 @@
 # Security, privacy and responsible recovery
 
+## Phase 7 payment and live data controls
+
+The browser creates intents and reads scoped results. Only the private local verifier posts credits or refunds after HMAC verification, binding the intent, amount, currency, effective time and provider identities. The simulator signing secret lives outside the public API schema. Direct browser updates to case status and ledger records remain denied. Reconciliation work surfaces signed discrepancies for scoped managers.
+
+Realtime publishes a relation containing tenant, case ID and revision, guarded by current case visibility. Restricted subscriptions were tested with separate authenticated tenants. Periodic scoped reads also detect stale views after disconnect or access changes. The simulator signer and database are under the same development operator's authority. Provider-signed evidence in a separate trust domain remains pending.
+
 ## Phase 6 offline and borrower controls
 
 The app encrypts each offline packet with AES-GCM and binds scope, record ID and expiry as authenticated data. The browser keeps the key in the current tab's session storage. A saved case contains its ID, DPD and eight-hour server lease. Expired packets are removed when the store opens, and sign-out removes the current tab's field key and data. Browser script access while the active session is compromised remains a risk.

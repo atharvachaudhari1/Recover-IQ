@@ -10,6 +10,19 @@ import {
 import { localClient } from "@/services/local"
 import { Intake } from "./Intake"
 import { Audit, CaseRecovery, Policies, RankedQueue } from "./Recovery"
+import {
+  BorrowerRequests,
+  FieldCapture,
+  FieldHistory,
+  ReviewQueue,
+  SyncWorkspace,
+} from "./Delivery"
+import {
+  cachedAgent,
+  forgetField,
+  replayField,
+  setCachedAgent,
+} from "@/offline/fieldDrafts"
 
 import { Load, errorText, type Membership } from "@/components/Load"
 
@@ -65,7 +78,13 @@ function Login() {
   )
 }
 
-function Cases({ member }: { member: Membership }) {
+function Cases({
+  member,
+  view,
+}: {
+  member: Membership
+  view?: "promise" | "dispute" | "notes" | "visit"
+}) {
   const { caseId } = useParams()
   if (!caseId && member.role !== "borrower")
     return <RankedQueue member={member} />
@@ -141,6 +160,41 @@ function Cases({ member }: { member: Membership }) {
           {caseId && rows.length > 0 && member.role !== "borrower" && (
             <CaseRecovery member={member} caseId={caseId} />
           )}
+          {caseId && rows[0] && member.role === "agent" && (
+            <>
+              <nav>
+                <Link to={`/agent/cases/${caseId}/notes`}>
+                  Call and note capture
+                </Link>
+                <Link to={`/agent/cases/${caseId}/visit`}>Visit check-in</Link>
+              </nav>
+              {(view === "visit" || view === "notes") && (
+                <FieldCapture
+                  key={view}
+                  member={member}
+                  caseId={caseId}
+                  dpd={rows[0].dpd ?? 0}
+                  initial={view === "visit" ? "visit" : "note"}
+                />
+              )}
+            </>
+          )}
+          {caseId &&
+            rows.length > 0 &&
+            ["agent", "l1", "l2"].includes(member.role) && (
+              <FieldHistory caseId={caseId} />
+            )}
+          {caseId &&
+            rows.length > 0 &&
+            ["agent", "l1", "l2", "borrower"].includes(member.role) && (
+              <BorrowerRequests
+                member={member}
+                caseId={caseId}
+                mode={
+                  view === "promise" || view === "dispute" ? view : undefined
+                }
+              />
+            )}
         </>
       )}
     </Load>
@@ -154,8 +208,20 @@ function Authorized({ members }: { members: Membership[] }) {
   const [error, setError] = useState("")
   const member = members.find((m) => m.id === selected) ?? members[0]
   const location = useLocation()
+  useEffect(() => {
+    const prior = cachedAgent()
+    if (prior && (prior.id !== member?.id || member.role !== "agent"))
+      void forgetField(prior).catch(() => {})
+    if (member?.role !== "agent") return
+    const sync = () => void replayField(member).catch(() => {})
+    setCachedAgent(member)
+    sync()
+    window.addEventListener("online", sync)
+    return () => window.removeEventListener("online", sync)
+  }, [member])
   async function logout() {
     try {
+      if (member?.role === "agent") await forgetField(member)
       const { error } = await localClient().auth.signOut({ scope: "local" })
       if (error) throw error
     } catch (e) {
@@ -208,6 +274,10 @@ function Authorized({ members }: { members: Membership[] }) {
             <Link to="/l1/audit">Audit</Link>
           </>
         )}
+        {(member.role === "l1" || member.role === "l2") && (
+          <Link to={base + "/reviews"}>Review queue</Link>
+        )}
+        {member.role === "agent" && <Link to="/agent/sync">Field sync</Link>}
       </nav>
       <Routes key={member.id}>
         <Route path={base} element={<Cases member={member} />} />
@@ -216,6 +286,40 @@ function Authorized({ members }: { members: Membership[] }) {
           path={base + "/cases/:caseId"}
           element={<Cases member={member} />}
         />
+        {["agent", "l1", "l2", "borrower"].includes(member.role) && (
+          <>
+            <Route
+              path={base + "/cases/:caseId/promises"}
+              element={<Cases member={member} view="promise" />}
+            />
+            <Route
+              path={base + "/cases/:caseId/disputes"}
+              element={<Cases member={member} view="dispute" />}
+            />
+          </>
+        )}
+        {(member.role === "l1" || member.role === "l2") && (
+          <Route
+            path={base + "/reviews"}
+            element={<ReviewQueue member={member} />}
+          />
+        )}
+        {member.role === "agent" && (
+          <>
+            <Route
+              path="/agent/sync"
+              element={<SyncWorkspace member={member} />}
+            />
+            <Route
+              path="/agent/cases/:caseId/notes"
+              element={<Cases member={member} view="notes" />}
+            />
+            <Route
+              path="/agent/cases/:caseId/visit"
+              element={<Cases member={member} view="visit" />}
+            />
+          </>
+        )}
         {member.role === "l1" && (
           <Route path="/l1/intake" element={<Intake member={member} />} />
         )}
@@ -242,17 +346,39 @@ function Authorized({ members }: { members: Membership[] }) {
 export function Workspace() {
   const [subject, setSubject] = useState<string | null | undefined>(undefined)
   const [error, setError] = useState("")
+  const [online, setOnline] = useState(() => navigator.onLine)
   const location = useLocation()
   useEffect(() => {
+    const changed = () => setOnline(navigator.onLine)
+    window.addEventListener("online", changed)
+    window.addEventListener("offline", changed)
+    return () => {
+      window.removeEventListener("online", changed)
+      window.removeEventListener("offline", changed)
+    }
+  }, [])
+  useEffect(() => {
     try {
-      const { data } = localClient().auth.onAuthStateChange((_event, session) =>
-        setSubject(session?.user.id ?? null),
+      const { data } = localClient().auth.onAuthStateChange(
+        (event, session) => {
+          if (event === "SIGNED_OUT")
+            void forgetField(cachedAgent()).catch(() => {})
+          setSubject(session?.user.id ?? null)
+        },
       )
       return () => data.subscription.unsubscribe()
     } catch (e) {
       setError(errorText(e))
     }
   }, [])
+  const offlineAgent = !online && cachedAgent()
+  if (offlineAgent && /^\/agent(?:\/|$)/.test(location.pathname))
+    return (
+      <main className="workspace">
+        <Link to="/">Recover-IQ</Link>
+        <SyncWorkspace member={offlineAgent} />
+      </main>
+    )
   if (error)
     return (
       <main className="workspace">

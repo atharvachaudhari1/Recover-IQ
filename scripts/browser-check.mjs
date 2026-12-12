@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { chromium } from "playwright-core"
 import { preview } from "vite"
 import { checkPhase5Browser } from "./phase5-browser.mjs"
+import { checkPhase6Browser } from "./phase6-browser.mjs"
 
 const server = await preview({
   preview: { host: "127.0.0.1", port: 47624, strictPort: true },
@@ -48,7 +49,11 @@ try {
         .click()
       await page.getByRole("heading", { name: "Case history" }).waitFor()
       await page.locator("li").first().waitFor()
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      )
       if (role === "l1") {
         await page.getByRole("link", { name: "Case intake" }).click()
         await page
@@ -92,6 +97,7 @@ try {
     "16 landing, production preview, app-shell offline reload and role browser flows passed.",
   )
   if (process.argv.includes("--phase5")) await checkPhase5Browser(browser, url)
+  if (process.argv.includes("--phase6")) await checkPhase6Browser(browser, url)
 } finally {
   await browser?.close()
   await server.close()

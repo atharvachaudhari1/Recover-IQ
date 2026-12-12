@@ -1,5 +1,28 @@
 # Recover-IQ progress
 
+## Phase 6 field and borrower delivery
+
+The field workflow records original-language notes, call logs and consented coarse browser positions. An assigned agent prepares a time-limited case snapshot online, then captures drafts from **Field sync**. The pending data uses encrypted Dexie storage. Reconnect replays through the original operation UUID under current server scope and case version. Managers read accepted evidence, and the borrower can track their own promises and disputes.
+
+- Open an assigned case as `cedar.agent@example.test`, choose **Call and note capture** or **Visit check-in**, then **Prepare field capture**. Open **Field sync** to use the prepared case offline. The loopback demo's password and startup instructions are below.
+- As `cedar.borrower@example.test`, open a case and save a future promise or submit a dispute. Sign into `cedar.l2@example.test` separately, open **Review queue**, and resolve the dispute. An open dispute blocks simulated contact through the existing Firewall.
+- `npm run demo:escalate` scans overdue promises and creates one scoped review item per broken promise. Field location, communications and due dates use the disclosed synthetic environment. The outbox uses the existing local simulation.
+
+```sh
+npx supabase migration up --local
+npm run demo:seed
+npx supabase db lint --local --schema public,riq_private --level warning
+npm run test:integration
+npm run test:phase5
+npm run test:phase6
+npm run typecheck
+npm run build
+npm run build:local
+npm run test:phase6:browser
+```
+
+Verification passed on the upgraded local stack. Phase 4 and Phase 5 database suites passed 15/15 and 30/30. The Phase 6 suite passed 12/12, including leases, exactly-once replay, notes privacy, coarse location permission, stale and revoked leases, ownership, promise deadlines, dispute routing and separate holds. All three browser suites passed. Phase 6 Chrome used synthetic coordinates at a 390 px viewport and verified encrypted drafts after an offline reload. TypeScript, both builds and schema lint passed. A separate clean stack applied nine migrations and enabled RLS on all 29 public tables. Speech-to-text, verified settlement, provider delivery and physical device verification remain pending.
+
 ## Phase 5 recovery intelligence
 
 Phase 5 extends `fb84c79` on `phase-5/recovery-intelligence`. Available lender inputs produce a versioned priority score and a separate default assessment. Managers can assign or reassign a qualified agent, propose and independently activate policies, and verify the local audit chain. Scoped outreach commands produce a real Firewall decision. Eligible jobs can be processed by the local simulator. Phase 5 uses only fictional tenants and local services.

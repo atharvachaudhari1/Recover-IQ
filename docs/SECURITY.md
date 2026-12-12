@@ -1,5 +1,11 @@
 # Security, privacy and responsible recovery
 
+## Phase 6 offline and borrower controls
+
+The app encrypts each offline packet with AES-GCM and binds scope, record ID and expiry as authenticated data. The browser keeps the key in the current tab's session storage. A saved case contains its ID, DPD and eight-hour server lease. Expired packets are removed when the store opens, and sign-out removes the current tab's field key and data. Browser script access while the active session is compromised remains a risk.
+
+A field lease pins the current assignment and case version. The server checks both again on replay. Device positions are rounded to two decimals, recorded with device-reported accuracy and collected only when separate synthetic location permission exists. Visit records can be saved without position. Borrower requests use explicit portal linkage, manager resolution checks the assigned owner or scoped L1, and text stays outside the hash chain.
+
 ## Phase 5 enforced controls
 
 - Current agent case access comes from the single open assignment. Reassignment immediately changes subsequent reads and action authorization. The upgrade copied Phase 4 assignments before dropping the legacy column.

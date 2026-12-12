@@ -1,5 +1,12 @@
 # Proposed application interface
 
+## Phase 6 application routes
+
+- `/agent/cases/:caseId/notes` and `/agent/cases/:caseId/visit` prepare field leases and capture original-language notes, call logs and optional coarse device position.
+- `/agent/sync` lists prepared cases and encrypted drafts. The offline agent view opens the same workspace and reconnect submits pending work.
+- `/{borrower,agent,l1,l2}/cases/:caseId/promises` and `/{borrower,agent,l1,l2}/cases/:caseId/disputes` provide scoped requests and status.
+- `/{l1,l2}/reviews` lists scoped work and handles assigned dispute resolution.
+
 ## Phase 5 application routes
 
 | Route | Implemented experience |

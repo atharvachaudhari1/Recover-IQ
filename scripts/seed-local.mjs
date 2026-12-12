@@ -139,6 +139,10 @@ for (const org of ["cedar", "lotus"]) {
       select b.org_id,b.id,ch,'repayment_reminder',true,now()+interval '30 days'
       from borrowers b cross join unnest(array['sms','email','whatsapp','call','visit']) as ch
       where b.org_id='${orgId}' and b.source_key in ('P001','P002')
+      on conflict do nothing;
+      insert into contact_preferences(org_id,borrower_id,channel,purpose,permitted,expires_at)
+      select org_id,id,'visit','field_location_evidence',true,now()+interval '30 days'
+      from borrowers where org_id='${orgId}' and source_key in ('P001','P002')
       on conflict do nothing;`)
   for (const n of [1, 2]) {
     const branch = id(org + "/branch" + n)

@@ -1,5 +1,9 @@
 # Recovery algorithms
 
+## Phase 6 replay and review
+
+Accepted field operations bind the original operation UUID to a digest of the case, assignment lease, original language and observed values. Replay checks the current subject and assignment before retrieving a receipt. A stale case, expired lease or revoked permission leaves the server unchanged. Date-only promises resolve to the last microsecond of the selected local date under the effective policy timezone. An overdue unfulfilled promise creates one work item, routed to an authorized L2 or L1 fallback. Disputes are routed independently and preserve unrelated holds when resolved.
+
 ## Phase 5 implementation
 
 ### Scoring and classification

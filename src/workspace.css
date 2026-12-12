@@ -96,3 +96,7 @@
 .workspace section dt {
   font-weight: 600;
 }
+.workspace .inline-check {
+  display: flex;
+  align-items: flex-start;
+}

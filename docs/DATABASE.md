@@ -1,5 +1,9 @@
 # Recover-IQ database
 
+## Phase 6 schema
+
+Migrations 008 and 009 add five public RLS tables, bringing the local total to 29. `field_leases` pins assignment, case version and expiry. `activities` stores original words and optional coarse device evidence. `delivery_receipts` binds an actor's operation and content hash to an accepted result. `promises` and `disputes` use tenant-scoped case relationships and authenticated writes. `work_items` gained typed promise and dispute references with uniqueness for repeated escalation. Intake continues to use one canonical case for each loan.
+
 ## Phase 5 schema
 
 Four migrations extend the 13 Phase 4 tables to 24 public tables. Existing case and loan UUIDs are preserved.

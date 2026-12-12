@@ -6,7 +6,7 @@ Phase 9 extends the Phase 8 baseline with explicit environment modes, Razorpay T
 
 The acceptance run imported a new three-row synthetic CSV through the normal mobile browser UI. It verified case and borrower creation, priority ordering, eligibility and workload rank, offline cache purge after assignment revocation, a denied template, signed partial and full postings, the printable receipt, derived report totals, the audit chain and changed Digital Twin assumptions. Chromium also exercised scoped visit review and Leaflet markers with emulated location.
 
-The clean local stack applied 20 migrations with RLS on all 42 public tables. The 75 existing database checks and six Phase 9 checks cover the ledger, compliance, retention and provider handlers. Build, schema and hosted smoke instructions are in [Deployment](DEPLOYMENT.md). See [the requirement audit](FINAL_REQUIREMENT_AUDIT.md) for coverage and [the demo runbook](DEMO_RUNBOOK.md) to reproduce the local flow.
+Both the clean local install and the seeded Phase 8 upgrade reached 20 migrations with RLS on all 42 public tables. The upgrade preserved all eight starting fixture cases. Each database profile passed the 75 existing checks and six Phase 9 checks. The Chromium suite, both build profiles, TypeScript, schema lint, Edge entry point checks and npm audit passed locally. Build, schema and hosted smoke instructions are in [Deployment](DEPLOYMENT.md). See [the requirement audit](FINAL_REQUIREMENT_AUDIT.md) for coverage and [the demo runbook](DEMO_RUNBOOK.md) to reproduce the local flow.
 
 ## Phase 8 recovery rehearsal
 

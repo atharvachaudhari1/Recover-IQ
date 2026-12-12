@@ -16,12 +16,31 @@ function object(value: Json | undefined): Record<string, Json | undefined> {
     : {}
 }
 
+const inr = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+})
+
 function rupees(minor: Json | undefined) {
-  if (minor === null || minor === undefined) return "Unavailable"
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(Number(minor) / 100)
+  if (typeof minor === "number" && Number.isFinite(minor)) {
+    // The report's average cost can contain a fraction of a paise.
+    if (!Number.isInteger(minor)) return inr.format(minor / 100)
+    if (!Number.isSafeInteger(minor)) return "Unavailable"
+    minor = String(minor)
+  }
+  if (typeof minor !== "string" || !/^-?\d+$/.test(minor)) return "Unavailable"
+  // Portfolio totals arrive as decimal text so they need not fit in a JS number.
+  const amount = BigInt(minor)
+  const whole = amount / 100n
+  const remainder = amount % 100n
+  const fraction = (remainder < 0n ? -remainder : remainder)
+    .toString()
+    .padStart(2, "0")
+  const signedWhole = whole === 0n && amount < 0n ? -0 : whole
+  return inr
+    .formatToParts(signedWhole)
+    .map((part) => (part.type === "fraction" ? fraction : part.value))
+    .join("")
 }
 
 export function PaymentSection({

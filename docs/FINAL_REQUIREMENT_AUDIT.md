@@ -40,6 +40,7 @@ The matrix separately tracks PS-18–24 and PPT-01–39. Dispute ownership, rece
 | Realtime filters alone do not authorize a subscription. DELETE sends can bypass row-level filtering in PostgreSQL Changes. | Publish only inserts and updates on the minimal case revision table, with RLS. Refresh scoped reads on reconnect and interval. |
 | Previously cached case context could persist after assignment revocation or a case version changed. | Authorized scope checks during reconnect/focus and at bounded intervals. Rejected access purges that context and unauthorized drafts. Network errors preserve offline work until lease expiry. |
 | Dashboard and evidence copy could overstate local-only behavior or imply independent GPS proof. | Explicit test/simulation labels, review state distinct from device report, scoped map and preserved observed/accepted timestamps. |
+| A portfolio total could lose paise when the browser converted an aggregate string to a JavaScript number. | Format integer totals from exact decimal text and preserve the signed receipt amount, including sub-rupee refunds. |
 | A provider worker could otherwise expose opaque references or treat network uncertainty as a safe re-send. | Limit browser grants, use normalized statuses and audit reasons, treat ambiguity as review, and retry only an explicit throttle within the reservation. |
 
 ## Security and privacy audit

@@ -1,6 +1,29 @@
-# Proposed security, privacy and responsible recovery
+# Security, privacy and responsible recovery
 
-Security is part of feature acceptance. This phase defines controls and corresponding tests; the current scaffold does not have Supabase Auth workflows, lending data, RLS policies, recovery endpoints or a webhook. Keep the prototype synthetic and prohibit live payments or contact. Treat deployment, approved lender policies and compliance sign-off as separate gates.
+## Phase 4 enforced controls
+
+The local browser uses Supabase email/password Auth with session restoration, token refresh and explicit sign-out. Public signup is disabled. The stored membership choice selects among rows returned for the signed-in subject. Each protected route loads active memberships. RLS and the intake RPC independently recheck access on database requests, including requests using an existing session after revocation.
+
+| Actor | Permitted case data and actions |
+| --- | --- |
+| Executive and L2 | Read the case projection and intake event timeline in granted branch/portfolio pairs. |
+| L1 | The same scoped reads, plus import and inspection of batch summaries and row outcomes in those scopes. |
+| Agent | Read the current assigned cases and their intake timelines. |
+| Borrower | Read cases and timelines for accounts linked through their own portal membership. |
+
+All 13 tenant tables have RLS. Client roles have no direct table write grants. Protected borrower records have no client read grant. Loan-account reads have both column restrictions and case visibility checks. The case directory preserves the caller's permissions. Fixed-search-path database helpers derive identity from `auth.uid()`. The privileged import function locks and verifies the active membership and scope before writing. It stores safe row outcomes and excludes raw CSV records. Direct REST denial, revoked-session reads/writes, role escalation attempts and isolation were exercised with independent authenticated sessions. See [Phase 4 acceptance evidence](PROGRESS.md#acceptance-evidence).
+
+The local seed is the administrative boundary. It obtains the service credential from the running local CLI stack and targets the named local database container. It generates a random demo password and a separate AES-256-GCM fixture key. These remain in ignored files. Only loopback URL and publishable key enter Vite's development environment. The service worker caches app assets. Case data requires an authorized online request.
+
+### Local demo limitations
+
+Use fictional data on a trusted development host. The Windows Docker Desktop verification showed wildcard listeners for ports 55321 and 55322, including after restarting with a dedicated bridge configured for loopback. Restrict inbound access with host networking/firewall controls before running on a shared network. Verify the actual listeners after starting the stack. [Supabase local network guidance](https://supabase.com/docs/guides/local-development)
+
+The stack uses local HTTP and shared synthetic passwords. Browser sessions persist in the browser profile. A revocation takes effect on the next database request, while an already-rendered screen can still display its last response. Production onboarding, individual credential management, MFA, encryption-key rotation, retention, session/cache invalidation and independent security review remain pending.
+
+## Phase 3 target controls
+
+The sections below describe the broader target design, including later collection, payment and audit features. Deployment, approved lender policies and compliance sign-off are separate gates.
 
 ## Identity, session and authorization
 

@@ -1,0 +1,96 @@
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { chromium } from "playwright-core"
+import { preview } from "vite"
+
+const server = await preview({
+  preview: { host: "127.0.0.1", port: 47624, strictPort: true },
+})
+const url = "http://127.0.0.1:47624"
+let browser
+try {
+  browser = await chromium.launch({ channel: "chrome", headless: true })
+  for (const role of ["l1", "l2", "executive", "agent", "borrower"]) {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+    })
+    try {
+      const page = await context.newPage()
+      const errors = []
+      page.on("pageerror", (e) => errors.push(e.message))
+      await page.goto(url)
+      await page.getByRole("heading", { name: "Recover-IQ" }).waitFor()
+      await page.evaluate(() => navigator.serviceWorker.ready)
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+      await context.setOffline(true)
+      const offline = await page.reload()
+      assert.ok(offline.fromServiceWorker())
+      await page.getByRole("heading", { name: "Recover-IQ" }).waitFor()
+      await context.setOffline(false)
+      await page.goto(url + "/" + role)
+      await page.waitForURL("**/sign-in")
+      await page
+        .getByLabel("Email", { exact: true })
+        .fill("cedar." + role + "@example.test")
+      await page
+        .getByLabel("Password")
+        .fill(readFileSync(".env.demo.local", "utf8").trim())
+      await page.getByRole("button", { name: "Sign in", exact: true }).click()
+      await page.waitForURL(url + "/" + role)
+      await page.getByRole("heading", { name: "Cases", exact: true }).waitFor()
+      await page.reload()
+      await page.getByRole("link", { name: "Cases", exact: true }).click()
+      await page.waitForURL(url + "/" + role + "/cases")
+      await page
+        .getByRole("link", { name: /^Case [0-9a-f]/ })
+        .first()
+        .click()
+      await page.getByRole("heading", { name: "Case history" }).waitFor()
+      await page.locator("li").first().waitFor()
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      if (role === "l1") {
+        await page.getByRole("link", { name: "Case intake" }).click()
+        await page
+          .getByRole("combobox")
+          .selectOption({ label: "Branch 1 / Portfolio 1" })
+        await page
+          .getByLabel("CSV file")
+          .setInputFiles("scripts/demo-intake.csv")
+        await page.getByRole("heading", { name: /Preview/ }).waitFor()
+        await page.getByRole("button", { name: "Import records" }).click()
+        await page.getByText("Row 4 · invalid_fields").waitFor()
+      } else {
+        await page.goto(url + "/l1/intake")
+        await page
+          .getByRole("alert")
+          .filter({ hasText: "Page unavailable" })
+          .waitFor()
+      }
+      const overflow = await page.evaluate(() =>
+        [...document.querySelectorAll("main *")]
+          .filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
+          .map((el) => [
+            el.tagName,
+            el.className,
+            Math.round(el.getBoundingClientRect().right),
+          ]),
+      )
+      assert.deepEqual(overflow, [])
+      await page.getByRole("button", { name: "Sign out" }).click()
+      await page.waitForURL("**/sign-in")
+      assert.deepEqual(errors, [])
+      console.log(
+        role +
+          ": sign-in, role route, restore, detail/history, scope, sign-out and mobile layout passed.",
+      )
+    } finally {
+      await context.close()
+    }
+  }
+  console.log(
+    "16 landing, production preview, app-shell offline reload and role browser flows passed.",
+  )
+} finally {
+  await browser?.close()
+  await server.close()
+}

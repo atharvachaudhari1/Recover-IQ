@@ -17,9 +17,9 @@ export function getSupabaseClient(): SupabaseClient<Database> {
 
   client = createClient<Database>(url.origin, key, {
     auth: {
-      autoRefreshToken: false,
+      autoRefreshToken: true,
       detectSessionInUrl: false,
-      persistSession: false,
+      persistSession: true,
     },
   })
 

@@ -9,7 +9,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "demo:seed": "node scripts/seed-local.mjs",
+    "test:integration": "node --test scripts/phase4.test.mjs",
+    "build:local": "tsc -b && vite build --mode development",
+    "test:browser": "node scripts/browser-check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -19,6 +24,7 @@
     "dexie": "^4.4.7",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.90.0",
+    "papaparse": "^5.7.1",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -31,10 +37,13 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^22.0.0",
+    "@types/papaparse": "^5.5.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.58.2",
     "shadcn": "^4.24.1",
+    "supabase": "^3.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vite": "^8.4.2",

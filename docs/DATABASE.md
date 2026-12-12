@@ -1,6 +1,38 @@
-# Proposed database
+# Recover-IQ database
 
-PostgreSQL on Supabase is the proposed source of truth. This is a 37-table design with versioned migrations planned for later phases. Supabase-managed `auth.users` and object storage are external to the count. Reporting views, indexes and storage buckets are likewise outside the count. The repository's current application schema type is empty.
+## Phase 4 implemented schema
+
+PostgreSQL 17 on the local Supabase stack holds the following 13 tables. Their definitions live in `supabase/migrations/20261212000100_tenancy.sql`. Every table has a UUID primary key, creation and update timestamps and a row version. Update triggers advance timestamps and versions. Composite organization foreign keys enforce consistency between tenant-owned rows.
+
+| Tables | Implemented relationship and constraint |
+| --- | --- |
+| `organizations`, `branches`, `portfolios` | An organization owns both dimensions. Each branch or portfolio code is unique within its organization. |
+| `memberships`, `membership_scopes`, `agent_profiles` | One membership per organization and auth subject, five allowed roles and an active flag. A staff scope is an exact branch/portfolio pair. Each agent profile references one membership. |
+| `borrowers`, `borrower_private` | The organization and source person key identify a borrower. An explicit portal membership enables borrower reads. The protected table holds encrypted fixture data with restricted grants. |
+| `loan_accounts`, `cases` | The organization and normalized account reference identify a loan. Multiple accounts can reference the same borrower. A unique account FK allows one recovery case, with an optional assigned member. The intake transaction creates both records together. |
+| `intake_batches`, `intake_rows` | The organization and UUID import key identify a batch with its actor, scope, file digest, request digest and summary. One outcome per batch/row records a disposition and optional case ID. |
+| `case_history` | Accepted creation and DPD updates append an event with case ID, source version and database timestamp. Clients can read permitted history. |
+
+Indexes support active memberships by subject, account scope, assigned cases, chronological case history and scope-specific batch history. `20261212000300_case_directory.sql` creates a security-invoker case view with status, DPD, opening amount in minor units, currency and source version. Client types in `src/types/database.ts` were generated from the migrated database.
+
+### Intake API contract
+
+`20261212000200_intake.sql` defines the sole application intake writer. Submit a JSON object to `POST /rest/v1/rpc/import_cases` using the local publishable key and a signed-in L1 access token. The SDK equivalent is `client.rpc("import_cases", payload)`. Both the CSV screen and the API integration tests use that endpoint.
+
+| Parameter | Accepted value |
+| --- | --- |
+| `p_org`, `p_branch`, `p_portfolio` | UUIDs of a branch/portfolio pair granted to the active membership. |
+| `p_key` | A caller-generated UUID retained for retry of the same request. |
+| `p_file_digest` | Lowercase hexadecimal SHA-256 of the source bytes. The CSV screen hashes the original file. |
+| `p_rows` | Array of 1–500 objects, with a 1,000,000-byte limit on the database JSON representation. The browser also bounds the uploaded file size and previews the first 20 rows. |
+
+Each row takes `account_ref`, `borrower_ref`, `dpd`, `opening_due_minor`, `currency` and `source_version`. References are trimmed and uppercased, preserving leading zeros. Accepted identifiers contain 1–64 ASCII letters, digits, hyphens or underscores. DPD, source version and opening amount are positive integers. Currency is INR. Supply amounts and versions as decimal digit strings to preserve their exact values in transit.
+
+The transaction locks the active membership and its scope, serializes intake per organization, and computes its own SHA-256 over the scope, claimed file digest and parsed rows. The same actor and exact request can replay the batch. Changed content or actor under that key is rejected. A new key can record duplicates without creating cases. Invalid fields, stale versions, same-version divergence, insufficiently consistent identity/balance and scope conflicts have row-level dispositions. A higher version may update DPD and source version only. Case status is constrained to open. Successful calls return the batch UUID for reading the summary and ordered rows.
+
+### Design boundaries
+
+The local model uses a single lender namespace per organization. Adding a second feed needs an explicit namespace/alias migration before ingestion. Partner credentials, transfers, verified payment state, closures and a tamper-evident audit chain remain future work. The following Phase 3 design describes the full 37-table target. Supabase-managed auth users, object storage, views and indexes sit outside that count.
 
 ## Types and integrity conventions
 

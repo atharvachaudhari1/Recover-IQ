@@ -1,5 +1,13 @@
 # Recover-IQ progress
 
+## Phase 9 integration readiness
+
+Phase 9 extends the Phase 8 baseline with explicit environment modes, Razorpay Test Mode and WhatsApp adapters, a signed hosted simulator, a scheduled maintenance worker, and a cloud fixture and checkpoint workflow. Browser case access still uses the existing typed Supabase client and database responsibility boundaries. The external provider tests stub HTTP while exercising the actual local database and audit chain. No Vercel or Supabase Cloud deployment, provider message or transaction was performed.
+
+The acceptance run imported a new three-row synthetic CSV through the normal mobile browser UI. It verified case and borrower creation, priority ordering, eligibility and workload rank, offline cache purge after assignment revocation, a denied template, signed partial and full postings, the printable receipt, derived report totals, the audit chain and changed Digital Twin assumptions. Chromium also exercised scoped visit review and Leaflet markers with emulated location.
+
+The clean local stack applied 20 migrations with RLS on all 42 public tables. The 75 existing database checks and six Phase 9 checks cover the ledger, compliance, retention and provider handlers. Build, schema and hosted smoke instructions are in [Deployment](DEPLOYMENT.md). See [the requirement audit](FINAL_REQUIREMENT_AUDIT.md) for coverage and [the demo runbook](DEMO_RUNBOOK.md) to reproduce the local flow.
+
 ## Phase 8 recovery rehearsal
 
 The Digital Twin saves a frozen scoped cohort and estimates digital-first, field-first and rules-based plans with editable assumptions. L1 can replay a saved run, evaluate policy changes and propose rollback through a new version. Borrower support preserves original words and exposes options after manager approval. An open support request pauses contact and field allocation without increasing the priority score. Reviewed notes feed individual and regional mood views. Sparse cohorts stay suppressed.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { errorText } from "@/components/Load"
-import { localClient } from "@/services/local"
+import { workspaceClient } from "@/services/workspace"
 
 export function VoiceDraft({
   caseId,
@@ -68,7 +68,7 @@ export function VoiceDraft({
     setError("")
     setBusy(true)
     try {
-      const config = await localClient().auth.getSession()
+      const config = await workspaceClient().auth.getSession()
       if (config.error || !config.data.session)
         throw Error("Sign in to transcribe.")
       const params = new URLSearchParams({

@@ -23,6 +23,7 @@ export type Database = {
           observed_at: string
           org_id: string
           original_words: string
+          redacted_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -38,6 +39,7 @@ export type Database = {
           observed_at: string
           org_id: string
           original_words: string
+          redacted_at?: string | null
         }
         Update: {
           accepted_at?: string
@@ -52,6 +54,7 @@ export type Database = {
           observed_at?: string
           org_id?: string
           original_words?: string
+          redacted_at?: string | null
         }
         Relationships: [
           {
@@ -1134,6 +1137,85 @@ export type Database = {
           },
         ]
       }
+      field_visit_reviews: {
+        Row: {
+          activity_id: string
+          case_id: string
+          org_id: string
+          outcome: string
+          reviewed_at: string
+          reviewer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id: string
+          case_id: string
+          org_id: string
+          outcome: string
+          reviewed_at?: string
+          reviewer_id: string
+        }
+        Update: {
+          activity_id?: string
+          case_id?: string
+          org_id?: string
+          outcome?: string
+          reviewed_at?: string
+          reviewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "field_visit_reviews_org_id_case_id_activity_id_fkey"
+            columns: ["org_id", "case_id", "activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["org_id", "case_id", "id"]
+          },
+          {
+            foreignKeyName: "field_visit_reviews_org_id_reviewer_id_fkey"
+            columns: ["org_id", "reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "memberships"
+            referencedColumns: ["org_id", "id"]
+          },
+        ]
+      }
+      gateway_checkouts: {
+        Row: {
+          case_id: string
+          checkout_url: string | null
+          intent_id: string
+          kind: string
+          org_id: string
+          provider_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          case_id: string
+          checkout_url?: string | null
+          intent_id: string
+          kind: string
+          org_id: string
+          provider_id?: string | null
+        }
+        Update: {
+          case_id?: string
+          checkout_url?: string | null
+          intent_id?: string
+          kind?: string
+          org_id?: string
+          provider_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gateway_checkouts_org_id_case_id_intent_id_fkey"
+            columns: ["org_id", "case_id", "intent_id"]
+            isOneToOne: false
+            referencedRelation: "payment_intents"
+            referencedColumns: ["org_id", "case_id", "id"]
+          },
+        ]
+      }
       hardship_requests: {
         Row: {
           approved_option: string | null
@@ -1691,31 +1773,52 @@ export type Database = {
       outbox_jobs: {
         Row: {
           action_id: string
+          attempts: number
+          claim_id: string | null
+          claimed_at: string | null
           created_at: string
+          delivery_status: string | null
           id: string
+          next_attempt_at: string | null
           org_id: string
           processed_at: string | null
+          provider_reference: string | null
           reason: string | null
           state: string
+          transport: string | null
         }
         ComputedFields: never
         Insert: {
           action_id: string
+          attempts?: number
+          claim_id?: string | null
+          claimed_at?: string | null
           created_at?: string
+          delivery_status?: string | null
           id?: string
+          next_attempt_at?: string | null
           org_id: string
           processed_at?: string | null
+          provider_reference?: string | null
           reason?: string | null
           state?: string
+          transport?: string | null
         }
         Update: {
           action_id?: string
+          attempts?: number
+          claim_id?: string | null
+          claimed_at?: string | null
           created_at?: string
+          delivery_status?: string | null
           id?: string
+          next_attempt_at?: string | null
           org_id?: string
           processed_at?: string | null
+          provider_reference?: string | null
           reason?: string | null
           state?: string
+          transport?: string | null
         }
         Relationships: [
           {
@@ -2678,6 +2781,21 @@ export type Database = {
       }
     }
     Functions: {
+      accept_test_gateway_event: {
+        Args: {
+          p_account: string
+          p_amount: number
+          p_checkout: string
+          p_digest: string
+          p_effective: string
+          p_event: string
+          p_financial: string
+          p_kind: string
+          p_org: string
+          p_reverses: string
+        }
+        Returns: Json
+      }
       allocation_candidates: {
         Args: { p_case: string }
         Returns: {
@@ -2699,6 +2817,23 @@ export type Database = {
         }
         Returns: Json
       }
+      bind_test_checkout: {
+        Args: { p_intent: string; p_provider_id: string; p_url: string }
+        Returns: boolean
+      }
+      capture_hosted_demo_payment: {
+        Args: { p_intent: string; p_org: string }
+        Returns: Json
+      }
+      claim_contact_job: {
+        Args: {
+          p_disabled?: string[]
+          p_job: string
+          p_sandbox_org: string
+          p_whatsapp: boolean
+        }
+        Returns: Json
+      }
       compare_audit_checkpoint: {
         Args: { p_hash: string; p_org: string; p_seq: number }
         Returns: Json
@@ -2707,6 +2842,7 @@ export type Database = {
         Args: { p_amount: number; p_case: string; p_operation: string }
         Returns: Json
       }
+      demo_checkpoint_head: { Args: { p_org: string }; Returns: Json }
       evaluate_learning: {
         Args: {
           p_branch: string
@@ -2715,6 +2851,10 @@ export type Database = {
           p_portfolio: string
         }
         Returns: Json
+      }
+      expire_contact_claim: {
+        Args: { p_job: string; p_org: string }
+        Returns: undefined
       }
       field_performance: {
         Args: { p_org: string }
@@ -2738,6 +2878,15 @@ export type Database = {
         }
         Returns: Json
       }
+      finish_contact_job: {
+        Args: {
+          p_claim: string
+          p_job: string
+          p_ref?: string
+          p_state: string
+        }
+        Returns: string
+      }
       import_cases: {
         Args: {
           p_branch: string
@@ -2755,6 +2904,7 @@ export type Database = {
         Args: { p_branch?: string; p_org: string; p_portfolio?: string }
         Returns: Json
       }
+      pending_contact_jobs: { Args: { p_org: string }; Returns: string[] }
       propose_learning: {
         Args: {
           p_branch: string
@@ -2779,6 +2929,10 @@ export type Database = {
         Args: { p_expires: string; p_version: string }
         Returns: string
       }
+      record_contact_delivery: {
+        Args: { p_org: string; p_ref: string; p_status: string }
+        Returns: boolean
+      }
       record_sandbox_cost: {
         Args: {
           p_amount: number
@@ -2801,9 +2955,28 @@ export type Database = {
         }
         Returns: Json
       }
+      rescore_demo_case: {
+        Args: { p_case: string; p_org: string }
+        Returns: boolean
+      }
+      reserve_test_checkout: {
+        Args: {
+          p_amount: number
+          p_case: string
+          p_kind: string
+          p_operation: string
+          p_org: string
+          p_subject: string
+        }
+        Returns: Json
+      }
       resolve_dispute: {
         Args: { p_dispute: string; p_resolution: string }
         Returns: Json
+      }
+      review_field_visit: {
+        Args: { p_activity: string; p_outcome: string }
+        Returns: string
       }
       review_repayment_mood: {
         Args: { p_activity: string; p_label: string }
@@ -2813,6 +2986,7 @@ export type Database = {
         Args: { p_approve: boolean; p_id: string }
         Returns: Json
       }
+      run_demo_maintenance: { Args: { p_org: string }; Returns: Json }
       run_strategy_simulation: {
         Args: {
           p_assumptions: Json

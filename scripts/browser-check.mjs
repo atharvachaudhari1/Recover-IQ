@@ -6,11 +6,13 @@ import { checkPhase5Browser } from "./phase5-browser.mjs"
 import { checkPhase6Browser } from "./phase6-browser.mjs"
 import { checkPhase7Browser } from "./phase7-browser.mjs"
 import { checkPhase8Browser } from "./phase8-browser.mjs"
+import { checkPhase9Browser } from "./phase9-browser.mjs"
 
+const port = process.env.RIQ_LOCAL_SCRATCH === "1" ? 47625 : 47624
 const server = await preview({
-  preview: { host: "127.0.0.1", port: 47624, strictPort: true },
+  preview: { host: "127.0.0.1", port, strictPort: true },
 })
-const url = "http://127.0.0.1:47624"
+const url = "http://127.0.0.1:" + port
 let browser
 try {
   browser = await chromium.launch({ channel: "chrome", headless: true })
@@ -110,6 +112,8 @@ try {
     await checkPhase7Browser(browser, url)
   if (all || process.argv.includes("--phase8"))
     await checkPhase8Browser(browser, url)
+  if (all || process.argv.includes("--phase9"))
+    await checkPhase9Browser(browser, url)
 } finally {
   await browser?.close()
   await server.close()

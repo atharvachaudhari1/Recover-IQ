@@ -3,6 +3,10 @@ import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { createClient } from "@supabase/supabase-js"
 
+const scratch = process.env.RIQ_LOCAL_SCRATCH === "1"
+export const databaseContainer =
+  "supabase_db_" + (scratch ? "recover-iq-phase5-scratch" : "recover-iq-phase4")
+
 export function runtime() {
   const output = execSync("npx --no-install supabase status -o env", {
     encoding: "utf8",
@@ -15,8 +19,9 @@ export function runtime() {
     ]),
   )
   const url = vars.API_URL
-  if (url !== "http://127.0.0.1:55321" && url !== "http://localhost:55321")
-    throw Error("Expected Recover-IQ local port 55321.")
+  const port = scratch ? 55431 : 55321
+  if (url !== "http://127.0.0.1:" + port && url !== "http://localhost:" + port)
+    throw Error("Expected Recover-IQ local port " + port + ".")
   if (!vars.PUBLISHABLE_KEY || !vars.SERVICE_ROLE_KEY)
     throw Error("Missing local CLI key variables.")
   return { url, key: vars.PUBLISHABLE_KEY, admin: vars.SERVICE_ROLE_KEY }
@@ -27,7 +32,7 @@ export function db(sql) {
     [
       "exec",
       "-i",
-      "supabase_db_recover-iq-phase4",
+      databaseContainer,
       "psql",
       "-X",
       "-qAt",

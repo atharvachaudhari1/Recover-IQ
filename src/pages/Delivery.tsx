@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react"
 import { Link } from "react-router"
 import { Load, errorText, type Membership } from "@/components/Load"
 import { VoiceDraft } from "@/components/VoiceDraft"
@@ -11,8 +18,10 @@ import {
   replayField,
   type FieldLease,
 } from "@/offline/fieldDrafts"
-import { localClient } from "@/services/local"
+import { workspaceClient, workspaceMode } from "@/services/workspace"
 import type { Json } from "@/types/database"
+
+const VisitMap = lazy(() => import("@/components/VisitMap"))
 
 const labels: Record<string, string> = {
   pending: "Pending sync",
@@ -34,49 +43,154 @@ const outcome = (result: Json) => {
   return result.outcome
 }
 
-export function FieldHistory({ caseId }: { caseId: string }) {
+export function FieldHistory({
+  caseId,
+  canReview,
+}: {
+  caseId: string
+  canReview: boolean
+}) {
+  const [revision, refresh] = useState(0)
+  const [failure, setFailure] = useState("")
+  const [busy, setBusy] = useState(false)
+  async function review(
+    activity: string,
+    choice: "confirmed" | "insufficient",
+  ) {
+    setBusy(true)
+    setFailure("")
+    try {
+      const { data, error } = await workspaceClient().rpc(
+        "review_field_visit",
+        {
+          p_activity: activity,
+          p_outcome: choice,
+        },
+      )
+      if (error) throw error
+      if (data !== "recorded") throw Error(label(data))
+      refresh((value) => value + 1)
+    } catch (error) {
+      setFailure(errorText(error))
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <section>
       <h2>Field activity</h2>
+      {failure && <p role="alert">{failure}</p>}
       <Load
+        key={revision}
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("activities")
             .select(
-              "id,kind,language,original_words,observed_at,accepted_at,latitude_cell,longitude_cell,accuracy_m",
+              "id,kind,language,original_words,observed_at,accepted_at,latitude_cell,longitude_cell,accuracy_m,redacted_at",
             )
             .eq("case_id", caseId)
             .order("accepted_at", { ascending: false })
             .limit(50)
           if (error) throw error
-          return data
+          const visits = data
+            .filter((activity) => activity.kind === "visit")
+            .map(({ id }) => id)
+          if (!visits.length)
+            return { items: data, reviews: new Map<string, string>() }
+          const reviews = await workspaceClient()
+            .from("field_visit_reviews")
+            .select("activity_id,outcome")
+            .in("activity_id", visits)
+          if (reviews.error) throw reviews.error
+          return {
+            items: data,
+            reviews: new Map(
+              reviews.data.map((row) => [row.activity_id, row.outcome]),
+            ),
+          }
         }}
       >
-        {(items) =>
+        {({ items, reviews }) =>
           items.length ? (
-            <ol>
-              {items.map((item) => (
-                <li key={item.id}>
-                  <strong>
-                    {item.kind} · {item.language}
-                  </strong>
-                  <p style={{ whiteSpace: "pre-wrap" }}>
-                    {item.original_words}
-                  </p>
-                  <p>
-                    Observed {new Date(item.observed_at).toLocaleString()} ·
-                    Recorded {new Date(item.accepted_at).toLocaleString()}
-                  </p>
-                  {item.kind === "visit" && (
-                    <p>
-                      {item.latitude_cell === null
-                        ? "Location unavailable"
-                        : `Device-reported coarse location ${item.latitude_cell}, ${item.longitude_cell} · Reported accuracy ${item.accuracy_m} m`}
+            <>
+              {items.some((item) => item.latitude_cell !== null) && (
+                <Suspense fallback={<p>Loading visit map…</p>}>
+                  <VisitMap
+                    observations={items.flatMap((item) =>
+                      item.latitude_cell !== null &&
+                      item.longitude_cell !== null
+                        ? [
+                            {
+                              id: item.id,
+                              latitude: item.latitude_cell,
+                              longitude: item.longitude_cell,
+                              confirmed: reviews.get(item.id) === "confirmed",
+                            },
+                          ]
+                        : [],
+                    )}
+                  />
+                </Suspense>
+              )}
+              <ol>
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <strong>
+                      {item.kind} · {item.language}
+                    </strong>
+                    <p style={{ whiteSpace: "pre-wrap" }}>
+                      {item.original_words}
                     </p>
-                  )}
-                </li>
-              ))}
-            </ol>
+                    <p>
+                      Observed {new Date(item.observed_at).toLocaleString()} ·
+                      Recorded {new Date(item.accepted_at).toLocaleString()}
+                    </p>
+                    {item.kind === "visit" && (
+                      <>
+                        <p>
+                          {item.latitude_cell === null
+                            ? "Location unavailable"
+                            : `Device-reported coarse location ${item.latitude_cell}, ${item.longitude_cell} · Reported accuracy ${item.accuracy_m} m`}
+                        </p>
+                        <p>
+                          {reviews.get(item.id) === "confirmed"
+                            ? "Manager-confirmed evidence"
+                            : reviews.has(item.id)
+                              ? "Evidence insufficient"
+                              : "Unreviewed device report"}
+                        </p>
+                        {canReview &&
+                          !item.redacted_at &&
+                          !reviews.has(item.id) && (
+                            <>
+                              <button
+                                onClick={() =>
+                                  void review(item.id, "confirmed")
+                                }
+                                disabled={
+                                  busy ||
+                                  item.accuracy_m === null ||
+                                  item.accuracy_m > 1000
+                                }
+                              >
+                                Confirm visit evidence
+                              </button>
+                              <button
+                                disabled={busy}
+                                onClick={() =>
+                                  void review(item.id, "insufficient")
+                                }
+                              >
+                                Mark evidence insufficient
+                              </button>
+                            </>
+                          )}
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </>
           ) : (
             <p>No field records yet.</p>
           )
@@ -112,7 +226,7 @@ export function FieldCapture({
             setBusy(true)
             setError("")
             try {
-              const { data, error } = await localClient().rpc(
+              const { data, error } = await workspaceClient().rpc(
                 "issue_field_lease",
                 { p_case: caseId },
               )
@@ -257,11 +371,18 @@ function EvidenceForm({
           rows={5}
         />
       </label>
-      <VoiceDraft
-        caseId={lease.case_id}
-        language={language}
-        onApply={setWords}
-      />
+      {workspaceMode() === "local" ? (
+        <VoiceDraft
+          caseId={lease.case_id}
+          language={language}
+          onApply={setWords}
+        />
+      ) : (
+        <p>
+          Hosted demo uses typed multilingual notes. Review the original words
+          before submitting.
+        </p>
+      )}
       {kind === "visit" && (
         <>
           <label className="inline-check">
@@ -480,7 +601,7 @@ export function BorrowerRequests({
         : crypto.randomUUID()
     operation.current = { signature, id }
     try {
-      const { data, error } = await localClient().rpc(
+      const { data, error } = await workspaceClient().rpc(
         "submit_borrower_request",
         { p_case: caseId, p_operation: id, p_kind: kind, p_body: body },
       )
@@ -561,7 +682,7 @@ export function BorrowerRequests({
         <Load
           key={"promise" + revision}
           fetchData={async () => {
-            const { data, error } = await localClient()
+            const { data, error } = await workspaceClient()
               .from("promises")
               .select("id,due_on,timezone,amount_minor,state")
               .eq("case_id", caseId)
@@ -591,7 +712,7 @@ export function BorrowerRequests({
         <Load
           key={"dispute" + revision}
           fetchData={async () => {
-            const { data, error } = await localClient()
+            const { data, error } = await workspaceClient()
               .from("disputes")
               .select("id,category,summary,state,resolution")
               .eq("case_id", caseId)
@@ -637,7 +758,7 @@ export function ReviewQueue({ member }: { member: Membership }) {
       <Load
         key={revision}
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("work_items")
             .select(
               "id,case_id,reason,owner_id,dispute_id,promise_id,disputes(category,summary),promises(amount_minor,due_on)",
@@ -682,7 +803,7 @@ export function ReviewQueue({ member }: { member: Membership }) {
                           setFeedback("")
                           setError("")
                           try {
-                            const { data, error } = await localClient().rpc(
+                            const { data, error } = await workspaceClient().rpc(
                               "resolve_dispute",
                               {
                                 p_dispute: item.dispute_id!,

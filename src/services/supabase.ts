@@ -6,7 +6,7 @@ let client: SupabaseClient<Database> | undefined
 export function getSupabaseClient(): SupabaseClient<Database> {
   if (client) return client
 
-  const url = parseProjectUrl(import.meta.env.VITE_SUPABASE_URL?.trim())
+  const url = projectUrl()
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
 
   if (!key || !/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) {
@@ -26,19 +26,20 @@ export function getSupabaseClient(): SupabaseClient<Database> {
   return client
 }
 
-function parseProjectUrl(value: string | undefined): URL {
+export function projectUrl(): URL {
   const message =
     "Set VITE_SUPABASE_URL in .env.local to the Supabase project origin (HTTPS, or HTTP on loopback)."
 
   let url: URL
   try {
-    url = new URL(value ?? "")
+    url = new URL(import.meta.env.VITE_SUPABASE_URL?.trim() ?? "")
   } catch {
     throw new Error(message)
   }
 
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
-  const usesSupportedProtocol = url.protocol === "https:" || (loopback && url.protocol === "http:")
+  const usesSupportedProtocol =
+    url.protocol === "https:" || (loopback && url.protocol === "http:")
   if (
     !usesSupportedProtocol ||
     url.username ||

@@ -7,7 +7,7 @@ import {
   useLocation,
   useParams,
 } from "react-router"
-import { localClient } from "@/services/local"
+import { workspaceClient, workspaceMode } from "@/services/workspace"
 import { useCaseRevision } from "@/hooks/useCaseRevision"
 import { Intake } from "./Intake"
 import { Audit, CaseRecovery, Policies, RankedQueue } from "./Recovery"
@@ -52,7 +52,7 @@ function Login() {
     const form = new FormData(e.currentTarget)
     setBusy(true)
     try {
-      const { error } = await localClient().auth.signInWithPassword({
+      const { error } = await workspaceClient().auth.signInWithPassword({
         email: String(form.get("email")),
         password: String(form.get("password")),
       })
@@ -103,7 +103,7 @@ function Cases({
     <Load
       key={caseId || "list"}
       fetchData={async () => {
-        let query = localClient()
+        let query = workspaceClient()
           .from("case_directory")
           .select("*")
           .eq("org_id", member.org_id)
@@ -136,7 +136,9 @@ function Cases({
                 {row.currency}
               </p>
               <p>
-                Verified simulation amount{" "}
+                {workspaceMode() === "external_sandbox"
+                  ? "Verified test amount"
+                  : "Verified simulation amount"}{" "}
                 {Number(row.confirmed_net_minor) / 100} {row.currency} ·
                 Remaining {Number(row.due_minor) / 100} {row.currency}
               </p>
@@ -147,7 +149,7 @@ function Cases({
               <h2>Case history</h2>
               <Load
                 fetchData={async () => {
-                  const { data, error } = await localClient()
+                  const { data, error } = await workspaceClient()
                     .from("case_history")
                     .select("id,event_type,created_at,source_version")
                     .eq("case_id", caseId)
@@ -212,7 +214,10 @@ function Cases({
           {caseId &&
             rows.length > 0 &&
             ["agent", "l1", "l2"].includes(member.role) && (
-              <FieldHistory caseId={caseId} />
+              <FieldHistory
+                caseId={caseId}
+                canReview={member.role === "l1" || member.role === "l2"}
+              />
             )}
           {caseId &&
             rows.length > 0 &&
@@ -265,12 +270,18 @@ function Authorized({ members }: { members: Membership[] }) {
     setCachedAgent(member)
     sync()
     window.addEventListener("online", sync)
-    return () => window.removeEventListener("online", sync)
+    window.addEventListener("focus", sync)
+    const interval = window.setInterval(sync, 15000)
+    return () => {
+      window.removeEventListener("online", sync)
+      window.removeEventListener("focus", sync)
+      window.clearInterval(interval)
+    }
   }, [member])
   async function logout() {
     try {
       if (member?.role === "agent") await forgetField(member)
-      const { error } = await localClient().auth.signOut({ scope: "local" })
+      const { error } = await workspaceClient().auth.signOut({ scope: "local" })
       if (error) throw error
     } catch (e) {
       setError(errorText(e))
@@ -460,7 +471,7 @@ export function Workspace() {
   }, [])
   useEffect(() => {
     try {
-      const { data } = localClient().auth.onAuthStateChange(
+      const { data } = workspaceClient().auth.onAuthStateChange(
         (event, session) => {
           if (event === "SIGNED_OUT")
             void forgetField(cachedAgent()).catch(() => {})
@@ -483,7 +494,7 @@ export function Workspace() {
   if (error)
     return (
       <main className="workspace">
-        <h1>Local workspace unavailable</h1>
+        <h1>Workspace unavailable</h1>
         <p role="alert">{error}</p>
       </main>
     )
@@ -499,7 +510,7 @@ export function Workspace() {
     <Load
       key={subject + location.pathname}
       fetchData={async () => {
-        const { data, error } = await localClient()
+        const { data, error } = await workspaceClient()
           .from("memberships")
           .select("id,org_id,role")
           .eq("user_id", subject)

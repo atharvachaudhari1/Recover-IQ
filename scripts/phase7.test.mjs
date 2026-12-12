@@ -2,7 +2,15 @@ import { before, test } from "node:test"
 import assert from "node:assert/strict"
 import { randomUUID, createHmac } from "node:crypto"
 import { spawn } from "node:child_process"
-import { db, envelope, id, login, record, runtime } from "./local-demo.mjs"
+import {
+  databaseContainer,
+  db,
+  envelope,
+  id,
+  login,
+  record,
+  runtime,
+} from "./local-demo.mjs"
 import { sandboxBody, signedSandboxEvent } from "./payment-sandbox.mjs"
 
 const config = runtime()
@@ -59,7 +67,7 @@ function deliverConcurrently(body) {
     const process = spawn("docker", [
       "exec",
       "-i",
-      "supabase_db_recover-iq-phase4",
+      databaseContainer,
       "psql",
       "-X",
       "-qAt",

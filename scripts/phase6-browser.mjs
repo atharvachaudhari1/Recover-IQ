@@ -101,6 +101,14 @@ export async function checkPhase6Browser(browser, url) {
       .filter({ hasText: "Synthetic location check " + tag })
       .getByText(/Device-reported coarse location 19.11, 72.9/)
       .waitFor()
+    const visit = l2.page
+      .locator("li")
+      .filter({ hasText: "Synthetic location check " + tag })
+    await l2.page
+      .getByRole("region", { name: "Coarse case visit locations" })
+      .waitFor()
+    await visit.getByRole("button", { name: "Confirm visit evidence" }).click()
+    await visit.getByText("Manager-confirmed evidence").waitFor()
 
     borrower = await signIn(browser, url, "borrower")
     const base = url + "/borrower/cases/" + target

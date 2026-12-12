@@ -26,10 +26,53 @@ export function sealCheckpoint(org, privateKey) {
   )
   if (!snapshot.chain.valid) throw Error("The local chain failed verification.")
   const { chain, ...manifest } = snapshot
+  return signManifest(manifest, privateKey)
+}
+
+function signManifest(manifest, privateKey) {
   return {
     manifest,
     signature: sign(null, payload(manifest), privateKey).toString("base64url"),
   }
+}
+
+export async function sealHostedCheckpoint(project, privateKey) {
+  const token = process.env.RIQ_WORKER_SECRET
+  if (!/^[a-z0-9]{20}$/.test(project) || !token || token.length < 32) {
+    throw Error(
+      "Provide a synthetic project reference and the private worker token.",
+    )
+  }
+  const response = await fetch(
+    "https://" +
+      project +
+      ".supabase.co/functions/v1/delivery-worker/checkpoint",
+    {
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(20000),
+      headers: { Authorization: "Bearer " + token },
+    },
+  )
+  if (!response.ok) throw Error("The hosted checkpoint is unavailable.")
+  const {
+    organization: org,
+    sequence,
+    hash: chainHash,
+    verified,
+    at,
+  } = (await response.json()) ?? {}
+  if (
+    verified !== true ||
+    !uuid.test(org ?? "") ||
+    typeof sequence !== "string" ||
+    !/^[0-9]{1,18}$/.test(sequence) ||
+    !hash.test(chainHash ?? "") ||
+    !Number.isFinite(Date.parse(at))
+  ) {
+    throw Error("The hosted chain failed verification.")
+  }
+  return signManifest({ org, sequence, hash: chainHash, at }, privateKey)
 }
 export function checkCheckpoint(bundle, publicKey) {
   const m = bundle?.manifest
@@ -64,7 +107,6 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  runtime()
   const [command, one, two, three] = process.argv.slice(2)
   if (command === "keygen" && one && two) {
     const keys = generateKeyPairSync("ed25519", {
@@ -74,13 +116,22 @@ if (
     writeFileSync(one, keys.privateKey, { flag: "wx", mode: 0o600 })
     writeFileSync(two, keys.publicKey, { flag: "wx" })
   } else if (command === "export" && one && two && three) {
+    runtime()
     writeFileSync(
       three,
       JSON.stringify(sealCheckpoint(one, readFileSync(two)), null, 2) + "\n",
       { flag: "wx" },
     )
     console.log("Signed checkpoint exported.")
+  } else if (command === "export-hosted" && one && two && three) {
+    const bundle = await sealHostedCheckpoint(one, readFileSync(two))
+    writeFileSync(three, JSON.stringify(bundle, null, 2) + "\n", {
+      flag: "wx",
+      mode: 0o600,
+    })
+    console.log("Signed hosted checkpoint exported.")
   } else if (command === "verify" && one && two) {
+    runtime()
     const result = checkCheckpoint(
       JSON.parse(readFileSync(one, "utf8")),
       readFileSync(two),
@@ -94,7 +145,7 @@ if (
       process.exitCode = 1
   } else {
     console.error(
-      "Use keygen PRIVATE PUBLIC, export ORGANIZATION PRIVATE MANIFEST, or verify MANIFEST PUBLIC.",
+      "Use keygen PRIVATE PUBLIC, export ORGANIZATION PRIVATE MANIFEST, export-hosted PROJECT PRIVATE MANIFEST, or verify MANIFEST PUBLIC.",
     )
     process.exitCode = 2
   }

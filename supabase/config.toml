@@ -24,3 +24,9 @@ site_url = "http://localhost:5173"
 enable_signup = false
 [auth.email]
 enabled = true
+
+[functions.razorpay-test]
+verify_jwt = false
+
+[functions.delivery-worker]
+verify_jwt = false

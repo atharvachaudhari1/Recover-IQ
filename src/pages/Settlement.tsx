@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router"
 import { Load, errorText, type Membership } from "@/components/Load"
-import { localClient } from "@/services/local"
+import { workspaceClient, workspaceMode } from "@/services/workspace"
+import {
+  createTestCheckout,
+  openTestCheckout,
+  type CheckoutKind,
+  type TestCheckout,
+} from "@/services/testCheckout"
 import type { Json } from "@/types/database"
 
 function object(value: Json | undefined): Record<string, Json | undefined> {
@@ -33,24 +39,40 @@ export function PaymentSection({
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [refresh, update] = useState(0)
-  const pending = useRef<{ key: string; amount: string }>(undefined)
+  const [checkout, setCheckout] = useState<TestCheckout>()
+  const external = workspaceMode() === "external_sandbox"
+  const pending = useRef<{ key: string; input: string }>(undefined)
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setBusy(true)
     setFeedback("")
     setError("")
-    const amount = String(new FormData(event.currentTarget).get("amount"))
+    const values = new FormData(event.currentTarget)
+    const amount = String(values.get("amount"))
+    const kind: CheckoutKind = values.get("kind") === "link" ? "link" : "order"
+    const input = JSON.stringify([amount, kind])
     const key =
-      pending.current?.amount === amount
+      pending.current?.input === input
         ? pending.current.key
         : crypto.randomUUID()
-    pending.current = { key, amount }
+    pending.current = { key, input }
     try {
-      const { data, error } = await localClient().rpc("create_payment_intent", {
-        p_case: caseId,
-        p_operation: key,
-        p_amount: Number(amount),
-      })
+      if (external) {
+        setCheckout(await createTestCheckout(caseId, key, Number(amount), kind))
+        setFeedback(
+          "Test checkout ready. Verified payment will appear here after settlement.",
+        )
+        update((n) => n + 1)
+        return
+      }
+      const { data, error } = await workspaceClient().rpc(
+        "create_payment_intent",
+        {
+          p_case: caseId,
+          p_operation: key,
+          p_amount: Number(amount),
+        },
+      )
       if (error) throw error
       const row = object(data)
       if (row.outcome !== "created")
@@ -67,7 +89,13 @@ export function PaymentSection({
   return (
     <section>
       <h2>Payments and receipts</h2>
-      <p>Local payment simulation</p>
+      <p>
+        {external
+          ? "Razorpay Test Mode"
+          : workspaceMode() === "local"
+            ? "Local payment simulation"
+            : "Hosted payment simulation"}
+      </p>
       {mode === "payment" && due > 0 ? (
         <form onSubmit={create}>
           <label>
@@ -75,35 +103,74 @@ export function PaymentSection({
             <input
               name="amount"
               type="number"
-              min="1"
+              min={external ? "100" : "1"}
               max={due}
               step="1"
               defaultValue={due}
               required
             />
           </label>
-          <button disabled={busy}>Create simulation intent</button>
+          {external && (
+            <label>
+              Test payment method
+              <select name="kind">
+                <option value="order">Razorpay checkout</option>
+                <option value="link">Hosted payment link</option>
+              </select>
+            </label>
+          )}
+          <button disabled={busy || (external && due < 100)}>
+            {external ? "Create test checkout" : "Create simulation intent"}
+          </button>
         </form>
       ) : (
         due > 0 && (
           <Link to={`/${member.role}/cases/${caseId}/pay`}>
-            Open payment simulator
+            {external ? "Open test payment" : "Open payment simulator"}
           </Link>
         )
       )}
       {feedback && <p role="status">{feedback}</p>}
       {error && <p role="alert">{error}</p>}
+      {checkout &&
+        due >= checkout.amount_minor &&
+        (checkout.checkout_url ? (
+          <a href={checkout.checkout_url} rel="noreferrer" target="_blank">
+            Open hosted test payment link
+          </a>
+        ) : (
+          <button
+            onClick={async () => {
+              setBusy(true)
+              setError("")
+              try {
+                await openTestCheckout(checkout, () => {
+                  setCheckout(undefined)
+                  setFeedback("Checkout finished. Awaiting verified payment.")
+                  update((n) => n + 1)
+                })
+              } catch (error) {
+                setError(errorText(error))
+              } finally {
+                setBusy(false)
+              }
+            }}
+            disabled={busy}
+          >
+            Open Razorpay Test Mode checkout
+          </button>
+        ))}
       <Load
         key={refresh}
         fetchData={async () => {
           const [intents, receipts] = await Promise.all([
-            localClient()
+            workspaceClient()
               .from("payment_intents")
-              .select("id,amount_minor,state,expires_at")
+              .select("id,amount_minor,state,expires_at,mode")
               .eq("case_id", caseId)
               .order("created_at", { ascending: false })
               .limit(20),
-            localClient()
+            workspaceClient()
               .from("receipts")
               .select("id,amount_minor,issued_at")
               .eq("case_id", caseId)
@@ -126,11 +193,13 @@ export function PaymentSection({
                     Date.parse(item.expires_at) <= Date.now()
                       ? "expired"
                       : item.state}
-                    {item.state === "pending" && mode === "payment" && (
-                      <p>
-                        Simulator intent <code>{item.id}</code>
-                      </p>
-                    )}
+                    {item.mode === "local_simulation" &&
+                      item.state === "pending" &&
+                      mode === "payment" && (
+                        <p>
+                          Simulator intent <code>{item.id}</code>
+                        </p>
+                      )}
                   </li>
                 ))}
               </ul>
@@ -149,7 +218,11 @@ export function PaymentSection({
                 ))}
               </ol>
             ) : (
-              <p>No verified simulation receipts.</p>
+              <p>
+                {external
+                  ? "No verified test receipts."
+                  : "No verified simulation receipts."}
+              </p>
             )}
           </>
         )}
@@ -168,7 +241,7 @@ export function Receipt({
   return (
     <Load
       fetchData={async () => {
-        const { data, error } = await localClient()
+        const { data, error } = await workspaceClient()
           .from("receipts")
           .select("id,case_id,amount_minor,mode,issued_at")
           .eq("id", receiptId)
@@ -184,7 +257,13 @@ export function Receipt({
             <h1>
               {item.amount_minor < 0 ? "Refund receipt" : "Payment receipt"}
             </h1>
-            <p>Verified local simulation</p>
+            <p>
+              {item.mode === "razorpay_test"
+                ? "Verified Razorpay Test Mode"
+                : workspaceMode() === "local"
+                  ? "Verified local simulation"
+                  : "Verified hosted simulation"}
+            </p>
             <dl>
               <dt>Receipt</dt>
               <dd>{item.id}</dd>
@@ -231,7 +310,7 @@ export function CostCapture({ caseId }: { caseId: string }) {
           setFeedback("")
           setError("")
           try {
-            const { data, error } = await localClient().rpc(
+            const { data, error } = await workspaceClient().rpc(
               "record_sandbox_cost",
               {
                 p_case: caseId,
@@ -281,7 +360,7 @@ export function CostCapture({ caseId }: { caseId: string }) {
       <Load
         key={revision}
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("cost_entries")
             .select("id,amount_minor,category")
             .eq("case_id", caseId)
@@ -313,21 +392,23 @@ export function Operations({ member }: { member: Membership }) {
   const [revision, refresh] = useState(0)
   const reports = member.role !== "agent"
   useEffect(() => {
-    const client = localClient()
+    const client = workspaceClient()
     const invalidate = () => refresh((value) => value + 1)
     const channel = client
       .channel("operations-" + member.org_id)
       .on(
         "postgres_changes",
         {
-          event: "*",
+          event: "UPDATE",
           schema: "public",
           table: "case_updates",
           filter: "org_id=eq." + member.org_id,
         },
         invalidate,
       )
-      .subscribe()
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") invalidate()
+      })
     const timer = window.setInterval(invalidate, 15000)
     return () => {
       window.clearInterval(timer)
@@ -337,13 +418,17 @@ export function Operations({ member }: { member: Membership }) {
   return (
     <>
       <h1>{reports ? "Recovery operations" : "Field progress"}</h1>
-      <p>Local simulation · results from recorded operations.</p>
+      <p>
+        {workspaceMode() === "external_sandbox"
+          ? "Razorpay Test Mode and synthetic operations."
+          : "Local simulation · results from recorded operations."}
+      </p>
       <button onClick={() => refresh((n) => n + 1)}>Refresh reports</button>
       {reports && (
         <>
           <Load
             fetchData={async () => {
-              const { data, error } = await localClient()
+              const { data, error } = await workspaceClient()
                 .from("membership_scopes")
                 .select(
                   "branch_id,portfolio_id,branches(code),portfolios(code)",
@@ -377,7 +462,7 @@ export function Operations({ member }: { member: Membership }) {
             key={scope + revision}
             fetchData={async () => {
               const [branch, portfolio] = scope ? scope.split("/") : []
-              const { data, error } = await localClient().rpc(
+              const { data, error } = await workspaceClient().rpc(
                 "operations_summary",
                 {
                   p_org: member.org_id,
@@ -461,7 +546,7 @@ export function Operations({ member }: { member: Membership }) {
         <Load
           key={revision}
           fetchData={async () => {
-            const { data, error } = await localClient().rpc(
+            const { data, error } = await workspaceClient().rpc(
               "field_performance",
               { p_org: member.org_id },
             )

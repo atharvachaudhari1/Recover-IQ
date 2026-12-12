@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { localClient } from "@/services/local"
+import { workspaceClient } from "@/services/workspace"
 
 export function useCaseRevision(caseId: string | undefined) {
   const [revision, setRevision] = useState<number | null>()
@@ -7,7 +7,7 @@ export function useCaseRevision(caseId: string | undefined) {
     if (!caseId) return
     let active = true
     let inFlight = false
-    const client = localClient()
+    const client = workspaceClient()
     const check = async () => {
       if (inFlight || !navigator.onLine) return
       inFlight = true
@@ -27,14 +27,16 @@ export function useCaseRevision(caseId: string | undefined) {
       .on(
         "postgres_changes",
         {
-          event: "*",
+          event: "UPDATE",
           schema: "public",
           table: "case_updates",
           filter: "case_id=eq." + caseId,
         },
         () => void check(),
       )
-      .subscribe()
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void check()
+      })
     void check()
     // Periodic scope rechecks also clear a previously loaded case after revocation.
     const interval = window.setInterval(() => void check(), 5000)

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { Link } from "react-router"
 import { Load, errorText, type Membership } from "@/components/Load"
-import { localClient } from "@/services/local"
+import { workspaceClient } from "@/services/workspace"
 import type { Database, Json } from "@/types/database"
 
 type Ranked = Database["public"]["Views"]["ranked_cases"]["Row"]
@@ -46,7 +46,7 @@ export function RankedQueue({ member }: { member: Membership }) {
   return (
     <Load
       fetchData={async () => {
-        const { data, error } = await localClient()
+        const { data, error } = await workspaceClient()
           .from("ranked_cases")
           .select("*")
           .eq("org_id", member.org_id)
@@ -105,7 +105,7 @@ export function CaseRecovery({
       <Load
         key={command.revision}
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("ranked_cases")
             .select("*")
             .eq("id", caseId)
@@ -156,7 +156,7 @@ function Assessment({ row }: { row: Ranked }) {
       )}
       <Load
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("risk_scores")
             .select(
               "id,score,band,lane,default_reason,factors,policy_id,scored_at",
@@ -223,7 +223,7 @@ function Allocation({
 }) {
   function assign(agent?: string, reason?: string) {
     void command.run(async () => {
-      const { data, error } = await localClient().rpc("assign_case", {
+      const { data, error } = await workspaceClient().rpc("assign_case", {
         p_case: row.id!,
         p_version: row.case_version!,
         p_override: agent,
@@ -238,7 +238,7 @@ function Allocation({
       <h2>Agent allocation</h2>
       <Load
         fetchData={async () => {
-          const { data, error } = await localClient().rpc(
+          const { data, error } = await workspaceClient().rpc(
             "allocation_candidates",
             { p_case: row.id! },
           )
@@ -320,7 +320,7 @@ function Allocation({
       <h3>Assignment history</h3>
       <Load
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("assignments")
             .select(
               "id,agent_id,started_at,ended_at,reason,override_reason,effort",
@@ -350,7 +350,7 @@ function Allocation({
       </Load>
       <Load
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("work_items")
             .select("id,reason")
             .eq("case_id", row.id!)
@@ -392,7 +392,7 @@ function Firewall({ row, command }: { row: Ranked; command: Command }) {
       operation?.signature === signature ? operation.id : crypto.randomUUID()
     setOperation({ signature, id: key })
     void command.run(async () => {
-      const { data, error } = await localClient().rpc(
+      const { data, error } = await workspaceClient().rpc(
         "request_recovery_action",
         {
           p_case: row.id!,
@@ -436,9 +436,11 @@ function Firewall({ row, command }: { row: Ranked; command: Command }) {
       </form>
       <Load
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("recovery_actions")
-            .select("id,decision,reason,channel,outbox_jobs(state,reason)")
+            .select(
+              "id,decision,reason,channel,outbox_jobs(state,reason,transport,delivery_status)",
+            )
             .eq("case_id", row.id!)
             .order("created_at", { ascending: false })
             .limit(20)
@@ -456,6 +458,10 @@ function Firewall({ row, command }: { row: Ranked; command: Command }) {
                     <span>
                       {" "}
                       · {item.outbox_jobs.state}{" "}
+                      {item.outbox_jobs.transport &&
+                        " · " + describe(item.outbox_jobs.transport)}
+                      {item.outbox_jobs.delivery_status &&
+                        " · " + describe(item.outbox_jobs.delivery_status)}
                       {item.outbox_jobs.reason &&
                         describe(item.outbox_jobs.reason)}
                     </span>
@@ -482,12 +488,12 @@ export function Policies({ member }: { member: Membership }) {
       <Load
         key={command.revision}
         fetchData={async () => {
-          const { data: scopes, error } = await localClient()
+          const { data: scopes, error } = await workspaceClient()
             .from("membership_scopes")
             .select("branch_id,portfolio_id,branches(code),portfolios(code)")
             .eq("membership_id", member.id)
           if (error) throw error
-          const policies = await localClient()
+          const policies = await workspaceClient()
             .from("policy_versions")
             .select("*")
             .eq("org_id", member.org_id)
@@ -542,7 +548,7 @@ export function Policies({ member }: { member: Membership }) {
                                 onClick={() =>
                                   void command.run(async () => {
                                     const { data, error } =
-                                      await localClient().rpc(
+                                      await workspaceClient().rpc(
                                         "approve_policy",
                                         { p_id: policy.id },
                                       )
@@ -598,7 +604,7 @@ function PolicyProposal({
           void command.run(async () => {
             const config: Json = JSON.parse(String(form.get("config")))
             const expires = new Date(String(form.get("expires"))).toISOString()
-            const { error } = await localClient().rpc("propose_policy", {
+            const { error } = await workspaceClient().rpc("propose_policy", {
               p_org: member.org_id,
               p_branch: branch,
               p_portfolio: portfolio,
@@ -642,9 +648,12 @@ export function Audit({ member }: { member: Membership }) {
         disabled={command.busy}
         onClick={() =>
           void command.run(async () => {
-            const { data, error } = await localClient().rpc("verify_audit", {
-              p_org: member.org_id,
-            })
+            const { data, error } = await workspaceClient().rpc(
+              "verify_audit",
+              {
+                p_org: member.org_id,
+              },
+            )
             if (error) throw error
             const result = object(data)
             return result.valid === true
@@ -660,7 +669,7 @@ export function Audit({ member }: { member: Membership }) {
           event.preventDefault()
           const values = new FormData(event.currentTarget)
           void command.run(async () => {
-            const { data, error } = await localClient().rpc(
+            const { data, error } = await workspaceClient().rpc(
               "compare_audit_checkpoint",
               {
                 p_org: member.org_id,
@@ -705,7 +714,7 @@ export function Audit({ member }: { member: Membership }) {
       <Load
         key={command.revision}
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("audit_events")
             .select("*")
             .eq("org_id", member.org_id)

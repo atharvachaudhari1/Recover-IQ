@@ -22,6 +22,7 @@
     "test:phase6": "node --test scripts/phase6.test.mjs",
     "test:phase7": "node --test scripts/phase7.test.mjs",
     "test:phase8": "node --test scripts/phase8.test.mjs",
+    "test:phase9": "node --test scripts/phase9.test.mjs",
     "test:integration": "node --test scripts/phase4.test.mjs",
     "build:local": "tsc -b && vite build --mode development",
     "test:browser": "node scripts/browser-check.mjs",
@@ -29,7 +30,8 @@
     "test:phase5:browser": "node scripts/browser-check.mjs --phase5",
     "test:phase6:browser": "node scripts/browser-check.mjs --phase6",
     "test:phase7:browser": "node scripts/browser-check.mjs --phase7",
-    "test:phase8:browser": "node scripts/browser-check.mjs --phase8"
+    "test:phase8:browser": "node scripts/browser-check.mjs --phase8",
+    "test:phase9:browser": "node scripts/browser-check.mjs --phase9"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

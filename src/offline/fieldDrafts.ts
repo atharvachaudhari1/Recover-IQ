@@ -1,6 +1,6 @@
 import Dexie, { type Table } from "dexie"
 import type { Membership } from "@/components/Load"
-import { localClient } from "@/services/local"
+import { workspaceClient } from "@/services/workspace"
 import type { Database } from "@/types/database"
 
 export type FieldLease = {
@@ -34,7 +34,7 @@ class FieldStore extends Dexie {
 const store = new FieldStore()
 const contextKey = "riq.field.context"
 const now = () => Date.now()
-let replaying: Promise<void> | undefined
+const replays = new Map<string, Promise<void>>()
 export const fieldChange = "riq-field-change"
 function partition(member: Membership) {
   const slotKey = contextKey + ".slot"
@@ -184,42 +184,83 @@ export async function discardDraft(member: Membership, operation: string) {
 
 export function replayField(member: Membership) {
   if (!navigator.onLine || member.role !== "agent") return Promise.resolve()
-  if (!replaying) {
-    replaying = (async () => {
-      const scope = partition(member)
-      const drafts = (await read(scope)).filter(
-        (item) => item.value.kind === "draft",
+  const scope = partition(member)
+  const current = replays.get(scope)
+  if (current) return current
+  const replay = (async () => {
+    const packets = await read(scope)
+    const ids = [
+      ...new Set(
+        packets.map(({ value }) =>
+          value.kind === "case" ? value.lease.case_id : value.action.p_case,
+        ),
+      ),
+    ]
+    const authorized = new Map<string, number>()
+    for (let i = 0; i < ids.length; i += 50) {
+      const { data, error } = await workspaceClient()
+        .from("cases")
+        .select("id,version")
+        .eq("org_id", member.org_id)
+        .in("id", ids.slice(i, i + 50))
+      if (error) throw error
+      data.forEach((row) => authorized.set(row.id, row.version))
+    }
+    if (cachedAgent()?.id !== member.id) return
+    const revoked = packets.filter(({ value }) =>
+      value.kind === "case"
+        ? authorized.get(value.lease.case_id) !== value.lease.case_version
+        : !authorized.has(value.action.p_case),
+    )
+    if (revoked.length) {
+      await store.packets.bulkDelete(revoked.map(({ packet }) => packet.id))
+      window.dispatchEvent(new Event(fieldChange))
+    }
+    const drafts = packets.filter(
+      ({ value }) =>
+        value.kind === "draft" && authorized.has(value.action.p_case),
+    )
+    for (const { packet, value } of drafts) {
+      if (value.kind !== "draft" || value.outcome !== "pending") continue
+      if (packet.expires <= now() || cachedAgent()?.id !== member.id) break
+      const { data, error } = await workspaceClient().rpc(
+        "submit_field_activity",
+        value.action,
       )
-      for (const { packet, value } of drafts) {
-        if (value.kind !== "draft" || value.outcome !== "pending") continue
-        if (packet.expires <= now() || cachedAgent()?.id !== member.id) break
-        const { data, error } = await localClient().rpc(
-          "submit_field_activity",
-          value.action,
-        )
-        if (error) throw error
-        if (
-          !data ||
-          typeof data !== "object" ||
-          Array.isArray(data) ||
-          typeof data.outcome !== "string"
-        )
-          throw new Error("The server returned an invalid field receipt.")
-        // Keep status for the user and release the original words after the server accepted them.
-        const action =
-          data.outcome === "accepted"
-            ? { ...value.action, p_words: "" }
-            : value.action
-        if (cachedAgent()?.id !== member.id) break
-        await put(scope, packet.id, packet.expires, {
-          kind: "draft",
-          action,
-          outcome: data.outcome,
-        })
+      if (error) throw error
+      if (
+        !data ||
+        typeof data !== "object" ||
+        Array.isArray(data) ||
+        typeof data.outcome !== "string"
+      )
+        throw new Error("The server returned an invalid field receipt.")
+      if (cachedAgent()?.id !== member.id) break
+      if (data.outcome === "permission_denied") {
+        await store.packets.delete(packet.id)
+        await store.packets.delete(`${scope}:case:${value.action.p_case}`)
+        window.dispatchEvent(new Event(fieldChange))
+        continue
       }
-    })().finally(() => {
-      replaying = undefined
-    })
-  }
-  return replaying
+      // Status is useful after delivery. Accepted and expired evidence no longer needs a copy.
+      const action = ["accepted", "expired_lease"].includes(data.outcome)
+        ? {
+            ...value.action,
+            p_words: "",
+            p_latitude: undefined,
+            p_longitude: undefined,
+            p_accuracy: undefined,
+          }
+        : value.action
+      await put(scope, packet.id, packet.expires, {
+        kind: "draft",
+        action,
+        outcome: data.outcome,
+      })
+    }
+  })().finally(() => {
+    replays.delete(scope)
+  })
+  replays.set(scope, replay)
+  return replay
 }

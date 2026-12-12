@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router"
 import { Load, errorText, type Membership } from "@/components/Load"
-import { localClient } from "@/services/local"
+import { workspaceClient } from "@/services/workspace"
 import type { Json } from "@/types/database"
 
 const object = (value: Json | undefined): Record<string, Json | undefined> =>
@@ -61,7 +61,7 @@ function ScopeSelect({
   return (
     <Load
       fetchData={async () => {
-        const { data, error } = await localClient()
+        const { data, error } = await workspaceClient()
           .from("membership_scopes")
           .select("branch_id,portfolio_id,branches(code),portfolios(code)")
           .eq("membership_id", member.id)
@@ -154,7 +154,7 @@ export function Strategies({ member }: { member: Membership }) {
           const form = new FormData(event.currentTarget)
           const [branch, portfolio] = scope.split("/")
           void op.run(async () => {
-            const { data, error } = await localClient().rpc(
+            const { data, error } = await workspaceClient().rpc(
               "run_strategy_simulation",
               {
                 p_org: member.org_id,
@@ -208,7 +208,7 @@ export function Strategies({ member }: { member: Membership }) {
       <Load
         key={op.revision}
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("strategy_runs")
             .select("id,seed,results,snapshot_hash,created_at")
             .eq("org_id", member.org_id)
@@ -241,7 +241,7 @@ export function Strategies({ member }: { member: Membership }) {
                 disabled={op.busy}
                 onClick={() =>
                   void op.run(async () => {
-                    const { data, error } = await localClient().rpc(
+                    const { data, error } = await workspaceClient().rpc(
                       "replay_strategy_simulation",
                       { p_run: run.id },
                     )
@@ -326,14 +326,14 @@ export function Learning({ member }: { member: Membership }) {
         const expiry = new Date(String(form.get("expires")))
         if (Number.isNaN(expiry.valueOf()))
           throw Error("Set an expiry for the policy proposal.")
-        const { error } = await localClient().rpc("propose_learning", {
+        const { error } = await workspaceClient().rpc("propose_learning", {
           ...binding,
           p_expires: expiry.toISOString(),
         })
         if (error) throw error
         return "Candidate proposed for independent L1 approval."
       }
-      const { data, error } = await localClient().rpc(
+      const { data, error } = await workspaceClient().rpc(
         "evaluate_learning",
         binding,
       )
@@ -364,7 +364,7 @@ export function Learning({ member }: { member: Membership }) {
             key={scope + op.revision}
             fetchData={async () => {
               const [branch, portfolio] = scope.split("/")
-              const { data, error } = await localClient()
+              const { data, error } = await workspaceClient()
                 .from("policy_versions")
                 .select("id,state,config")
                 .eq("org_id", member.org_id)
@@ -415,7 +415,7 @@ export function Learning({ member }: { member: Membership }) {
                       const expiry = new Date(String(values.get("expires")))
                       if (!source || Number.isNaN(expiry.valueOf()))
                         throw Error("Choose an earlier version and expiry.")
-                      const { error } = await localClient().rpc(
+                      const { error } = await workspaceClient().rpc(
                         "propose_rollback",
                         { p_version: source, p_expires: expiry.toISOString() },
                       )
@@ -471,7 +471,7 @@ export function Learning({ member }: { member: Membership }) {
       <Load
         key={op.revision}
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("policy_evaluations")
             .select("proposal_id,summary")
             .eq("org_id", member.org_id)
@@ -533,7 +533,7 @@ export function Support({
                 : crypto.randomUUID()
             prior.current = { signature, key }
             void op.run(async () => {
-              const { data, error } = await localClient().rpc(
+              const { data, error } = await workspaceClient().rpc(
                 "file_support_request",
                 {
                   p_case: caseId,
@@ -585,7 +585,7 @@ export function Support({
       <Load
         key={op.revision}
         fetchData={async () => {
-          const { data, error } = await localClient().rpc("support_status", {
+          const { data, error } = await workspaceClient().rpc("support_status", {
             p_case: caseId,
           })
           if (error) throw error
@@ -620,7 +620,7 @@ export function SupportReview({ member }: { member: Membership }) {
       <Load
         key={op.revision}
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("hardship_requests")
             .select(
               "id,case_id,filed_by,original_words,language,circumstance,suggested_option,state",
@@ -653,7 +653,7 @@ export function SupportReview({ member }: { member: Membership }) {
                         disabled={op.busy}
                         onClick={() =>
                           void op.run(async () => {
-                            const { data, error } = await localClient().rpc(
+                            const { data, error } = await workspaceClient().rpc(
                               "review_support_request",
                               { p_id: item.id, p_approve: approve },
                             )
@@ -687,14 +687,14 @@ export function MoodReview({ caseId }: { caseId: string }) {
         key={op.revision}
         fetchData={async () => {
           const [notes, mood] = await Promise.all([
-            localClient()
+            workspaceClient()
               .from("activities")
               .select("id,original_words,language")
               .eq("case_id", caseId)
               .eq("kind", "note")
               .order("observed_at", { ascending: false })
               .limit(20),
-            localClient().rpc("individual_mood", { p_case: caseId }),
+            workspaceClient().rpc("individual_mood", { p_case: caseId }),
           ])
           if (notes.error) throw notes.error
           if (mood.error) throw mood.error
@@ -718,7 +718,7 @@ export function MoodReview({ caseId }: { caseId: string }) {
                           new FormData(event.currentTarget).get("label"),
                         )
                         void op.run(async () => {
-                          const { error } = await localClient().rpc(
+                          const { error } = await workspaceClient().rpc(
                             "review_repayment_mood",
                             { p_activity: note.id, p_label: choice },
                           )
@@ -762,7 +762,7 @@ export function RegionalMood({ member }: { member: Membership }) {
       </p>
       <Load
         fetchData={async () => {
-          const { data, error } = await localClient().rpc("regional_mood", {
+          const { data, error } = await workspaceClient().rpc("regional_mood", {
             p_org: member.org_id,
             p_days: 30,
           })

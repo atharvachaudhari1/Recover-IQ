@@ -1,6 +1,6 @@
 import { useState } from "react"
 import Papa from "papaparse"
-import { localClient } from "@/services/local"
+import { workspaceClient } from "@/services/workspace"
 import { Load, errorText, type Membership } from "@/components/Load"
 
 const columns = [
@@ -63,7 +63,7 @@ export function Intake({ member }: { member: Membership }) {
     setError("")
     try {
       const [branch, portfolio] = scope.split("/")
-      const { data, error } = await localClient().rpc("import_cases", {
+      const { data, error } = await workspaceClient().rpc("import_cases", {
         p_org: member.org_id,
         p_branch: branch,
         p_portfolio: portfolio,
@@ -87,7 +87,7 @@ export function Intake({ member }: { member: Membership }) {
         Branch and portfolio
         <Load
           fetchData={async () => {
-            const { data, error } = await localClient()
+            const { data, error } = await workspaceClient()
               .from("membership_scopes")
               .select("branch_id,portfolio_id,branches(code),portfolios(code)")
               .eq("membership_id", member.id)
@@ -161,7 +161,7 @@ export function Intake({ member }: { member: Membership }) {
       <Load
         key={batch}
         fetchData={async () => {
-          const { data, error } = await localClient()
+          const { data, error } = await workspaceClient()
             .from("intake_batches")
             .select("id,created_at,summary")
             .eq("org_id", member.org_id)
@@ -197,7 +197,7 @@ export function Intake({ member }: { member: Membership }) {
           <Load
             key={batch}
             fetchData={async () => {
-              const { data, error } = await localClient()
+              const { data, error } = await workspaceClient()
                 .from("intake_rows")
                 .select("row_no,disposition")
                 .eq("batch_id", batch)

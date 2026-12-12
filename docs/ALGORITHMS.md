@@ -1,4 +1,35 @@
-# Proposed recovery algorithms
+# Recovery algorithms
+
+## Phase 5 implementation
+
+### Scoring and classification
+
+The effective branch/portfolio policy supplies a positive denominator and six nonnegative weights. For factor \(i\), use \(x_i=\min(1,v_i/m_i)\) for an available value and the configured neutral value for unavailable or stale evidence. The integer priority score is \(\operatorname{round}(100\sum w_i x_i / \sum w_i)\). Each assessment records raw value where available, normalized value, weight, points and signed points relative to neutral. Values are nonnegative by intake and trusted evidence constraints. The score estimates recovery priority. It has no calibration as a probability of default.
+
+| Factor in the synthetic policy | Weight | Maximum |
+| --- | --- | --- |
+| DPD | 60 | 90 days |
+| Missed EMI count | 15 | 4 |
+| Eligible overdue amount | 10 | 250,000 minor units |
+| Verified repayment gap | 5 | 1 |
+| Failed promises | 5 | 3 |
+| Approved verified behavior | 5 | 1 |
+
+The synthetic policy uses neutral 0.5, medium from 40 and high from 65. The lanes are digital, manager review and field for low, medium and high respectively. Holds and unavailable mandatory DPD route to review. Hardship, identity and location never add risk points. Default uses a separately configured inclusive count and amount comparison with count, amount, either and both modes. The demo uses either three missed EMIs or 150,000 minor units. When the available evidence cannot determine the expression, classification is unknown.
+
+Intake, trusted evidence edits and policy activation trigger assessments in PostgreSQL. The opening due amount is the available overdue amount during Phase 5. The seed supplies synthetic missed-EMI facts for the demo and leaves verified repayment, promise and behavior measures empty. Trusted evidence uses its recorded measurement time and the policy's freshness bound. The current projection hides scores under expired or superseded policies. History remains available. Older evidence is reevaluated on the next scoring trigger. Queue order is score descending, DPD descending and case UUID ascending.
+
+### Allocation
+
+Filter first by open field lane, current policy, no hold, fresh PIN evidence, exact branch/portfolio grant, active agent membership, PIN coverage, current shift, specified language and skills, DPD range, risk ceiling and remaining capacity. Rank by configured weights for coarse authorized proximity, fit around the midpoint of the agent's DPD range, verified performance, and free capacity fraction. The demo weights are 20, 25, 15 and 40. Missing location and performance each contribute 0.5. When provided, a current coarse cell match contributes 1 and a mismatch 0. Verified performance uses \((nP+0.5k)/(n+k)\), with sample size \(n\) and prior weight \(k\). Ties use remaining effort descending then agent UUID ascending. The selected asset-free demo uses effort points and does not request GPS. An L1 override can select a qualified candidate with a reason. Assignment rechecks the current version, policy, candidate and capacity under the organization transaction lock. An empty recommendation creates one open work item.
+
+### Firewall and audit
+
+The synthetic reminder policy uses an inclusive local start minute and exclusive end minute, one cap per channel and another across channels within a rolling window. A borrower-level sum includes active reservations and dispatches across their loans. Every accepted action request records an operation UUID, canonical request hash, decision and reason. An allowed request reserves capacity and creates a job in the same transaction. The worker checks the original policy, role, assignment, case version, expiry, consent, template, hold, window and cap again before recording a simulated result. A changed policy invalidates the reservation.
+
+The audit chain hashes a fixed ordered JSON array with a format marker, tenant, sequence, prior hash, UTC microsecond timestamp, opaque actor/case/policy IDs and enumerated operation and outcome. A per-organization head row serializes append. Verification recomputes every hash and link and checks the last sequence and hash against the head. The chain and head live under the same database authority.
+
+## Original design and later-phase algorithms
 
 Pseudocode specifies behavior for later implementation. Weights, caps, horizons, language lists, approval thresholds and prototype fixtures are policy inputs. Record source, scope, version, input digest and date with every decision. Use exact integer money in minor units, UTC timestamps with explicit local policy time zones, seeded randomness where needed, and a stable final ID tiebreak. Test on synthetic data and keep provider mode and measured versus estimated outcomes visible.
 

@@ -1,6 +1,7 @@
 import { randomBytes, createCipheriv } from "node:crypto"
 import { existsSync, writeFileSync, readFileSync } from "node:fs"
 import { createClient } from "@supabase/supabase-js"
+import { demoPolicy } from "./demo-policy.mjs"
 import {
   runtime,
   db,
@@ -39,15 +40,22 @@ for (const org of ["cedar", "lotus"]) {
     "executive",
     "l1",
     "l1peer",
+    "l1second",
     "l2",
     "agent",
+    "agent2",
     "borrower",
     "borrower2",
   ]) {
     const subject = id(org + "/user/" + name),
       member = id(org + "/member/" + name)
-    const role =
-      name === "l1peer" ? "l1" : name === "borrower2" ? "borrower" : name
+    const role = name.startsWith("l1")
+      ? "l1"
+      : name === "borrower2"
+        ? "borrower"
+        : name === "agent2"
+          ? "agent"
+          : name
     if (!db(`select 1 from auth.users where id='${subject}'`)) {
       const { error } = await admin.auth.admin.createUser({
         id: subject,
@@ -61,15 +69,26 @@ for (const org of ["cedar", "lotus"]) {
       `insert into memberships(id,org_id,user_id,role) values('${member}','${orgId}','${subject}','${role}') on conflict do nothing;`,
     )
     if (["executive", "l1", "l2"].includes(role)) {
-      for (const n of name === "executive" || name === "l1" ? [1, 2] : [1])
+      for (const n of name === "executive" || name === "l1"
+        ? [1, 2]
+        : name === "l1second"
+          ? [2]
+          : [1])
         db(
           `insert into membership_scopes(org_id,membership_id,branch_id,portfolio_id) values('${orgId}','${member}','${id(org + "/branch" + n)}','${id(org + "/portfolio" + n)}') on conflict do nothing;`,
         )
     }
     if (role === "agent")
-      db(
-        `insert into agent_profiles(org_id,membership_id,display_alias) values('${orgId}','${member}','Demo field agent') on conflict do nothing;`,
-      )
+      db(`insert into agent_profiles(org_id,membership_id,display_alias,pins,languages,skills,
+        available_from,available_until,max_effort,min_dpd,max_dpd,max_risk)
+        values('${orgId}','${member}','${name === "agent" ? "Field agent A" : "Field agent B"}',
+          array['400001'],array['en','hi'],array['field'],now()-interval '1 day',now()+interval '30 days',3,0,240,100)
+        on conflict(membership_id) do update set available_until=excluded.available_until;
+        update agent_profiles set display_alias='Field agent A',pins=array['400001'],languages=array['en','hi'],
+          skills=array['field'],available_from=now()-interval '1 day',max_effort=3,max_dpd=240
+        where membership_id='${member}' and display_alias='Demo field agent';
+        insert into membership_scopes(org_id,membership_id,branch_id,portfolio_id)
+        values('${orgId}','${member}','${id(org + "/branch1")}','${id(org + "/portfolio1")}') on conflict do nothing;`)
   }
   const staff = await login(config, org, "l1")
   const rows = [
@@ -104,8 +123,46 @@ for (const org of ["cedar", "lotus"]) {
       where org_id='${orgId}' and source_key='P001' on conflict do nothing;`)
   db(`update borrowers set portal_member_id=case source_key when 'P001' then '${id(org + "/member/borrower")}'::uuid else '${id(org + "/member/borrower2")}'::uuid end
       where org_id='${orgId}' and source_key in ('P001','P002') and portal_member_id is null;
-      update cases set assigned_member_id='${id(org + "/member/agent")}' where assigned_member_id is null and account_id in
-        (select id from loan_accounts where org_id='${orgId}' and account_ref='A001');`)
+      insert into assignments(org_id,case_id,agent_id,effort,reason)
+      select c.org_id,c.id,'${id(org + "/member/agent")}',1,'seed'
+      from cases c join loan_accounts a on a.org_id=c.org_id and a.id=c.account_id
+      where a.org_id='${orgId}' and a.account_ref='A001'
+        and not exists(select from assignments x where x.org_id=c.org_id and x.case_id=c.id)
+      on conflict do nothing;
+      insert into case_inputs(org_id,case_id,missed_emi_count,missed_emi_minor,pin,language,required_skills)
+      select c.org_id,c.id,case a.account_ref when 'A001' then 2 else 4 end,
+        case a.account_ref when 'A001' then 110000 else 200000 end,'400001','en',array['field']
+      from cases c join loan_accounts a on a.org_id=c.org_id and a.id=c.account_id
+      where a.org_id='${orgId}' and a.account_ref in ('A001','A002','A003','B001')
+      on conflict do nothing;
+      insert into contact_preferences(org_id,borrower_id,channel,purpose,permitted,expires_at)
+      select b.org_id,b.id,ch,'repayment_reminder',true,now()+interval '30 days'
+      from borrowers b cross join unnest(array['sms','email','whatsapp','call','visit']) as ch
+      where b.org_id='${orgId}' and b.source_key in ('P001','P002')
+      on conflict do nothing;`)
+  for (const n of [1, 2]) {
+    const branch = id(org + "/branch" + n)
+    const portfolio = id(org + "/portfolio" + n)
+    if (
+      db(
+        `select 1 from policy_versions where org_id='${orgId}' and branch_id='${branch}' and state='active' and expires_at>now()`,
+      )
+    )
+      continue
+    const { data: policy, error } = await staff.rpc("propose_policy", {
+      p_org: orgId,
+      p_branch: branch,
+      p_portfolio: portfolio,
+      p_config: demoPolicy,
+      p_expires: new Date(Date.now() + 30 * 86400000).toISOString(),
+    })
+    if (error) throw error
+    const reviewer = await login(config, org, n === 1 ? "l1peer" : "l1second")
+    const approved = await reviewer.rpc("approve_policy", { p_id: policy })
+    if (approved.error) throw approved.error
+    if (approved.data?.outcome !== "activated")
+      throw Error("Synthetic policy activation failed.")
+  }
 }
 const env =
   "VITE_SUPABASE_URL=" +

@@ -36,12 +36,14 @@
   margin: 0.8rem 0;
 }
 .workspace input,
-.workspace select {
+.workspace select,
+.workspace textarea {
   min-width: 0;
   max-width: 100%;
 }
 .workspace input,
 .workspace select,
+.workspace textarea,
 .workspace button {
   padding: 0.6rem 0.9rem;
   border: 1px solid var(--border);
@@ -69,4 +71,28 @@
 .workspace [role="alert"] {
   color: var(--destructive);
   margin: 1rem 0;
+}
+.workspace section {
+  border-top: 1px solid var(--border);
+  margin-top: 1.5rem;
+}
+.workspace section h3 {
+  margin-top: 1rem;
+  font-weight: 650;
+}
+.workspace section pre {
+  white-space: pre-wrap;
+  margin-block: 0.75rem;
+}
+.workspace section details summary {
+  cursor: pointer;
+}
+.workspace section dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  padding-block: 0.25rem;
+}
+.workspace section dt {
+  font-weight: 600;
 }

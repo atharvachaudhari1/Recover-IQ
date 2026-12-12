@@ -9,6 +9,7 @@ import {
 } from "react-router"
 import { localClient } from "@/services/local"
 import { Intake } from "./Intake"
+import { Audit, CaseRecovery, Policies, RankedQueue } from "./Recovery"
 
 import { Load, errorText, type Membership } from "@/components/Load"
 
@@ -66,6 +67,8 @@ function Login() {
 
 function Cases({ member }: { member: Membership }) {
   const { caseId } = useParams()
+  if (!caseId && member.role !== "borrower")
+    return <RankedQueue member={member} />
   return (
     <Load
       key={caseId || "list"}
@@ -135,6 +138,9 @@ function Cases({ member }: { member: Membership }) {
               </Load>
             </>
           )}
+          {caseId && rows.length > 0 && member.role !== "borrower" && (
+            <CaseRecovery member={member} caseId={caseId} />
+          )}
         </>
       )}
     </Load>
@@ -195,7 +201,13 @@ function Authorized({ members }: { members: Membership[] }) {
       )}
       <nav>
         <Link to={base + "/cases"}>Cases</Link>
-        {member.role === "l1" && <Link to="/l1/intake">Case intake</Link>}
+        {member.role === "l1" && (
+          <>
+            <Link to="/l1/intake">Case intake</Link>
+            <Link to="/l1/policies">Policies</Link>
+            <Link to="/l1/audit">Audit</Link>
+          </>
+        )}
       </nav>
       <Routes key={member.id}>
         <Route path={base} element={<Cases member={member} />} />
@@ -206,6 +218,12 @@ function Authorized({ members }: { members: Membership[] }) {
         />
         {member.role === "l1" && (
           <Route path="/l1/intake" element={<Intake member={member} />} />
+        )}
+        {member.role === "l1" && (
+          <>
+            <Route path="/l1/policies" element={<Policies member={member} />} />
+            <Route path="/l1/audit" element={<Audit member={member} />} />
+          </>
         )}
         <Route
           path="*"

@@ -1,5 +1,49 @@
 # Recover-IQ progress
 
+## Phase 5 recovery intelligence
+
+Phase 5 extends `fb84c79` on `phase-5/recovery-intelligence`. Available lender inputs produce a versioned priority score and a separate default assessment. Managers can assign or reassign a qualified agent, propose and independently activate policies, and verify the local audit chain. Scoped outreach commands produce a real Firewall decision. Eligible jobs can be processed by the local simulator. Phase 5 uses only fictional tenants and local services.
+
+### Phase 5 demo
+
+Use Docker, Node 22.12+ in the 22.x series or Node 24+, and npm.
+
+```sh
+npm ci
+npm run demo:start
+npx supabase migration up --local
+npm run demo:seed
+npm run dev
+```
+
+Sign in as `cedar.l1@example.test` using the password in the ignored `.env.demo.local`. Open a high-risk case with qualified candidates to see factor contributions and assign the recommended agent. Submit a permitted SMS reminder with template `demo-v1` for a seeded borrower. Run `npm run demo:dispatch` in a separate terminal and reload the case to see the recorded simulation. A newly imported borrower has no permission evidence and receives a denial. The seeded policy has a full-day contact window for the local demo. Adjust its window in a proposal to exercise time-based blocking.
+
+Open **Policies**, expand **Propose revision** for Branch 1 / Portfolio 1, edit the existing configuration JSON and enter an expiry. Sign into `cedar.l1peer@example.test` in a separate browser profile to approve the proposal. The `cedar.l1second@example.test` reviewer has Branch 2 / Portfolio 2. In **Audit**, verify the server-calculated chain. [Algorithms and policy values](ALGORITHMS.md#phase-5-implementation) · [Security boundaries](SECURITY.md#phase-5-enforced-controls)
+
+### Phase 5 acceptance evidence
+
+| IDs | Evidence |
+| --- | --- |
+| 1–9 | Deterministic score and queue, band and lane thresholds, trusted change-driven scoring, neutral missing evidence, invalid configuration rejection, independent default and factor explanations. |
+| 10–16 | Ranked eligible candidates, available effort and capacity contention, old-agent denial after reassignment, no-agent work item, tenant and role restrictions, qualified L1 overrides. |
+| 17–25 | Inclusive/exclusive contact times, cross-loan and cross-channel limits, parallel reservations, expired policy and revoked authority, blocked/review dispatch prevention, policy changes and operation replay, separate approval. |
+| 26–30 | Valid chain, concurrent appends, direct mutation denial, changed content/link/sequence detection, sensitive-text exclusion. |
+| 31 | Data-preserving Phase 4 upgrade and separate clean migration replay. |
+| 32 | Chrome exercised risk detail, assignment, Firewall, simulated dispatch, independent L1 approval, audit verification and borrower privacy. The five-role Phase 4 browser walkthrough also passed. |
+| 33 | TypeScript and both Vite build profiles passed. |
+
+```sh
+npx supabase db lint --local --schema public,riq_private --level warning
+npm run test:integration
+npm run test:phase5
+npm run typecheck
+npm run build
+npm run build:local
+npm run test:phase5:browser
+```
+
+Schema lint reported zero findings. Run the integrations sequentially because both suites write evidence to the demo database. Tests add synthetic records with unique source references so they can be rerun. Historical evidence remains available. Case inputs, contact permission and agent evidence currently enter through trusted local provisioning. Payment-backed balances, verified outbound delivery, automated evidence acquisition and refresh, and independent audit anchoring remain future work.
+
 ## Phase 4 verified locally
 
 On 2026-12-12 all 17 Phase 4 acceptance checks passed on the dedicated local Supabase project `recover-iq-phase4`. The development branch starts at Phase 3 commit `2faa806`. The public landing page still works independently. Sign-in opens the case list for the active membership. Each role has a case detail route with a read-only intake timeline. L1 managers also have CSV intake, batch history and row results.

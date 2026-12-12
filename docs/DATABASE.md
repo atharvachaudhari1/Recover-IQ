@@ -1,5 +1,20 @@
 # Recover-IQ database
 
+## Phase 5 schema
+
+Four migrations extend the 13 Phase 4 tables to 24 public tables. Existing case and loan UUIDs are preserved.
+
+| Migration | Changes |
+| --- | --- |
+| `20261212000400_recovery_foundation.sql` | Adds `policy_versions`, `audit_heads`, `audit_events`, `assignments`, `case_inputs`, `risk_scores` and `work_items`. Copies Phase 4 assignments into open rows, switches case RLS and drops the legacy assignment column. |
+| `20261212000500_risk_and_policy.sql` | Adds effective policies, independent approval, versioned assessments, source/evidence triggers and a security-invoker `ranked_cases` view. |
+| `20261212000600_allocation.sql` | Adds ranked candidates and version-checked assignment/reassignment. Agent profiles hold eligibility and capacity. |
+| `20261212000700_firewall.sql` | Adds `contact_preferences`, `recovery_actions`, `operation_receipts` and `outbox_jobs`. Provides requester, transactional reservation and local simulation commands. |
+
+Tenant-scoped foreign keys prevent cross-organization links. Partial unique indexes enforce one active policy per branch/portfolio pair, one open assignment per case and one open work item per case/reason. The contact receipt key is organization plus operation UUID. Staff and assigned agents read permitted projections. Management routes use typed PostgREST RPCs. Trusted fixture provisioning and simulated dispatch use the named local database container.
+
+Policy activation retains previous records and recalculates its scoped cases synchronously. The local worker selects a bounded batch of pending jobs. A production scheduler, independent audit anchoring, keyset pagination and provider reconciliation remain future work.
+
 ## Phase 4 implemented schema
 
 PostgreSQL 17 on the local Supabase stack holds the following 13 tables. Their definitions live in `supabase/migrations/20261212000100_tenancy.sql`. Every table has a UUID primary key, creation and update timestamps and a row version. Update triggers advance timestamps and versions. Composite organization foreign keys enforce consistency between tenant-owned rows.

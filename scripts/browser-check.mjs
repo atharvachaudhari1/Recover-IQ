@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { chromium } from "playwright-core"
 import { preview } from "vite"
+import { checkPhase5Browser } from "./phase5-browser.mjs"
 
 const server = await preview({
   preview: { host: "127.0.0.1", port: 47624, strictPort: true },
@@ -90,6 +91,7 @@ try {
   console.log(
     "16 landing, production preview, app-shell offline reload and role browser flows passed.",
   )
+  if (process.argv.includes("--phase5")) await checkPhase5Browser(browser, url)
 } finally {
   await browser?.close()
   await server.close()

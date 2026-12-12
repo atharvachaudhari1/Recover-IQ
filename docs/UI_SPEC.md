@@ -1,6 +1,16 @@
 # Proposed application interface
 
-The existing landing route works. The other 30 routes below describe proposed pages. Shared drawers, checkout handoffs and recovery panels live within these routes. Browser-supplied role and organization selections drive navigation only; authorization comes from the backend.
+## Phase 5 application routes
+
+| Route | Implemented experience |
+| --- | --- |
+| Role roots and `/{executive,l1,l2,agent}/cases` | Authorized queue sorted by current assessment, with DPD and recovery lane. |
+| `/{executive,l1,l2,agent}/cases/:caseId` | Current and historical priority assessments, factor contributions and independent default classification. L1/L2 additionally have candidates, workload, assignment history and review work items. L1, L2 and assigned agents can evaluate synthetic outreach and view the result. |
+| `/l1/policies` | Scoped policy history, editable proposals, expiration and independent approval. |
+| `/l1/audit` | Scoped events and server-side local chain check. |
+| `/borrower`, `/borrower/cases/:caseId` | Borrower summaries and intake history. Database authorization excludes internal priority and management data. |
+
+The inventory below describes the target interface. Shared drawers, checkout handoffs and recovery panels live within these routes. Browser role and organization selections drive navigation. Authorization comes from the backend.
 
 ## Page inventory and navigation
 

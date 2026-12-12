@@ -1,5 +1,11 @@
 # Proposed system architecture
 
+## Phase 5 transaction paths
+
+Intake and trusted input updates trigger PostgreSQL scoring. A policy approval activates one branch/portfolio revision, appends audit evidence and reassesses its cases. React reads a security-invoker ranked projection and authorized history.
+
+Assignment uses the same tenant transaction lock as intake. It rechecks candidate capacity and scope, closes the prior assignment and advances the case version. Agent RLS checks the current assignment history row. Contact requests reserve borrower capacity with a receipt and job in the same transaction. The simulation worker takes the same lock before checking current rules and recording its result. Per-tenant audit-head row locks serialize sequence and hash updates. Later Edge and provider adapters are described below.
+
 ## Baseline and boundaries
 
 Today the repo contains React, Vite, strict TypeScript, Tailwind/shadcn, React Router, a working single landing route, a typed lazy Supabase client, and a Workbox app-shell PWA. Recharts, Leaflet and Dexie are installed dependencies. PostgreSQL migrations and Edge Functions are empty directories with tracking markers. Build, live project SDK reachability and application functionality are separate evidence. See [PROGRESS](PROGRESS.md).

@@ -1,6 +1,7 @@
 import { test, before } from "node:test"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
+import { readdirSync } from "node:fs"
 import { createClient } from "@supabase/supabase-js"
 import {
   runtime,
@@ -227,16 +228,16 @@ test("14 protected borrower fields denied via direct REST for all five roles", a
 test("15 clean migration inventory, same-org FKs and enabled RLS", () => {
   assert.equal(
     db("select count(*) from supabase_migrations.schema_migrations"),
-    "3",
+    String(readdirSync("supabase/migrations").filter((file) => file.endsWith(".sql")).length),
   )
   assert.equal(
     db(
       "select count(*) from pg_class where relnamespace='public'::regnamespace and relkind='r' and relrowsecurity",
     ),
-    "13",
+    db("select count(*) from pg_class where relnamespace='public'::regnamespace and relkind='r'"),
   )
   const rejected = db(`do $$begin
-    begin update cases set assigned_member_id='${id("lotus/member/agent")}' where id='${caseId}';
+    begin update assignments set agent_id='${id("lotus/member/agent")}' where case_id='${caseId}';
       raise exception 'cross-organization update unexpectedly accepted';
     exception when foreign_key_violation then null;
     end;

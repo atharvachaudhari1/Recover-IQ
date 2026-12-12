@@ -1,5 +1,13 @@
 # Security, privacy and responsible recovery
 
+## Phase 5 enforced controls
+
+- Current agent case access comes from the single open assignment. Reassignment immediately changes subsequent reads and action authorization. The upgrade copied Phase 4 assignments before dropping the legacy column.
+- Only an active L1 with the exact scope can propose or approve a synthetic policy. Approval checks for a distinct reviewer, a current base and a valid expiration. Client roles have no direct mutation grants for intelligence, audit, assignment or contact evidence.
+- The Firewall matches case, membership, policy, contact permission, purpose, approved template, local hours, rolling caps and an operation UUID. Reservation and job creation commit together. The local worker rechecks the dispatch gates and requires the same policy revision. An active hold routes to review.
+- Audit contains opaque IDs and enumerated results. L1 reads scoped events and an organization-level verification summary. Local verification detects changed events, sequence gaps and broken links relative to the stored head. A privileged database writer can rewrite both the chain and the head. Independent anchoring is pending.
+- On the tested Windows workstation, `npm run demo:start` set explicit IPv4 loopback bindings for the API and database. Its temporary Docker bridge uses a local named pipe on Windows or a Unix socket on other platforms and closes after startup.
+
 ## Phase 4 enforced controls
 
 The local browser uses Supabase email/password Auth with session restoration, token refresh and explicit sign-out. Public signup is disabled. The stored membership choice selects among rows returned for the signed-in subject. Each protected route loads active memberships. RLS and the intake RPC independently recheck access on database requests, including requests using an existing session after revocation.

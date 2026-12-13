@@ -4,8 +4,10 @@ import { setTimeout as delay } from "node:timers/promises"
 import { hostedDemo } from "./hosted-demo.mjs"
 import { hostedPostgres } from "./hosted-postgres.mjs"
 import { envelope, id, record } from "./local-demo.mjs"
+import { checkPublicRealtime, vercelOrigin } from "./public-site-check.mjs"
 
 const project = process.argv[2]
+const deployment = process.argv[3] ? vercelOrigin(process.argv[3]) : undefined
 const demo = hostedDemo(project)
 const db = hostedPostgres(project)
 const org = id("cedar")
@@ -303,10 +305,14 @@ try {
     amount_minor: "25000",
     due_on: new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10),
   }
-  await verifyRealtime(reviewer, foreign, target, async () => {
-    promise = await request("promise", promiseBody, promiseOperation)
-    assert.equal(promise.outcome, "accepted")
-  })
+  const checkPromiseRealtime = () =>
+    verifyRealtime(reviewer, foreign, target, async () => {
+      promise = await request("promise", promiseBody, promiseOperation)
+      assert.equal(promise.outcome, "accepted")
+    })
+  if (deployment)
+    await checkPublicRealtime(deployment, demo, target, checkPromiseRealtime)
+  else await checkPromiseRealtime()
   assert.equal(
     (await request("promise", promiseBody, promiseOperation)).record_id,
     promise.record_id,

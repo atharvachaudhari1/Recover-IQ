@@ -1,5 +1,15 @@
 # Recover-IQ progress
 
+## Phase 10B public frontend
+
+The [public HTTPS demo](https://recover-iq-tau.vercel.app) runs on Vercel Hobby from the verified `phase-10/cloud-deployment` commit `293c93d9cbfa99cb9133a992fb616099e6eedb4d`. Vercel passed the clean install and production build with Node.js 26 and published the Vite application and PWA assets. Supabase Auth now uses the production origin and its exact sign-in redirect. Public signup remains disabled.
+
+Independent Chromium sessions passed sign-in and sign-out for the executive, L1 manager, L2 manager, agent and borrower. They checked the reports, field workspace and borrower portal, protected direct navigation, and denied cross-role and cross-tenant access. The layout checks used desktop and mobile viewports. The service worker served the public app shell during an offline reload. The field workflow replayed an offline draft once and purged a draft when access was revoked.
+
+The public browser suite passed CSV intake, ranking, assignment, Firewall denial, signed synthetic partial and full settlement, idempotent settlement replay, receipts, reporting, audit verification and Digital Twin assumption changes. Hosted API checks also confirmed duplicate-safe re-import, default classification, reassignment, promise and dispute routing, Firewall holds and caps, and independent manager approval and rollback. The executive dashboard refreshed after a scoped Realtime event. The unrelated tenant received no event. Supabase Cron dispatched a labeled local simulation and escalated a synthetic overdue promise.
+
+The deployment used the existing synthetic Supabase project and added no paid services. Coverage maps to [PS-01 through PS-04, PS-12 through PS-15, PS-18, PS-20, PS-22 and PS-23](REQUIREMENTS_MATRIX.md#official-fintech-ps01-requirements). Reproducible browser and hosted checks are documented in the [Phase 10B deployment runbook](DEPLOYMENT.md#phase-10b-public-frontend).
+
 ## Phase 10A hosted backend
 
 The dedicated Free project `rjrgjipqgebxoqrilhvw` is running PostgreSQL 17.12 in Mumbai. After owner approval, all 20 planned migrations applied and the hosted catalog matched the tested local reference, including 42 public RLS tables, 28 policies, 40 public security-definer routines and the scoped Realtime publication. All 79 application routine definitions matched after normalizing line endings.

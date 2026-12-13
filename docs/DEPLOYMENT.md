@@ -38,6 +38,28 @@ npx --no-install supabase db dump --remote=$project --data-only --use-copy -x st
 Get-FileHash "$backup/roles.sql", "$backup/schema.sql", "$backup/data.sql"
 ```
 
+## Phase 10B public frontend
+
+The [public Recover-IQ demo](https://recover-iq-tau.vercel.app) runs in the `bharat7` Vercel Hobby workspace. The production deployment used a tracked-file archive of `phase-10/cloud-deployment` at `293c93d9cbfa99cb9133a992fb616099e6eedb4d`. The deploy was uploaded through the authenticated CLI. Git pushes do not trigger a deploy for this project. [Vercel deployment record](https://vercel.com/bharat7/recover-iq/A9nGdDZqUxRtCgbEaAsHga2BpMp4)
+
+| Project setting | Production value |
+| --- | --- |
+| Framework | Vite |
+| Install | `npm ci` |
+| Build | `npm run build` |
+| Output directory | `dist` |
+| Node.js | `26.x`, as resolved from the release's `package.json` |
+| Frontend variables | `VITE_RIQ_MODE=hosted_synthetic`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
+
+The existing `vercel.json` supplies the SPA rewrite and security headers. Vite produces the manifest and service worker. On Supabase, Auth uses the public HTTPS origin as the site URL and its `/sign-in` URL as the redirect entry. Public signup stays disabled. The server-side `RIQ_APP_ORIGIN` uses the same HTTPS origin. The worker remains in hosted simulation.
+
+Run the public browser and hosted workflow suites serially because they share scoped verification fixtures. They use the already provisioned synthetic accounts, private PostgreSQL settings and worker secret file described in Phase 10A. Install a supported Chrome browser for Playwright.
+
+```powershell
+npm run test:hosted:browser -- rjrgjipqgebxoqrilhvw https://recover-iq-tau.vercel.app
+npm run test:hosted:workflows -- rjrgjipqgebxoqrilhvw https://recover-iq-tau.vercel.app
+```
+
 ## Modes
 
 | Mode | Vite workspace | Edge environment | Payment, contact and speech |

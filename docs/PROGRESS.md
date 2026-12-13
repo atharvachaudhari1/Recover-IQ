@@ -6,9 +6,11 @@ The redesign resumes Phase 10B at `def4af5` on `phase-11/corporate-ui`. The pres
 
 The existing loopback demo already contained prior synthetic test activity. An initial allocation run there failed its eligibility assumptions. The disposable scratch install replayed all 20 migrations and passed all 81 Phase 4–9 integration checks with a fresh Cedar and Lotus seed. Schema lint found no errors in `public` or `riq_private`. Three Phase 11 checks passed for exact INR conversion, shortened reference collisions and unknown policy settings.
 
-The browser route sweep covers all five memberships at 320, 390, 768, 1024 and 1440 px, with axe checks at 390 and 1440 px. The local verification exercises permission errors, loading, empty and retry states, keyboard tabs and navigation, and the offline shell. The BEFORE images remain in the Antigravity evidence folder, alongside the Phase 11 AFTER captures and print proof. Manual screen-reader testing, physical-device GPS and optional model-backed speech were outside the local run.
+TypeScript, all three build profiles and `npm run test:browser:all` passed on implementation commit `1f534537`. The browser route sweep covered 62 views across all five memberships at 320, 390, 768, 1024 and 1440 px, with zero automated findings. Axe ran at 390 and 1440 px. Local verification exercised permission errors, loading, empty and retry states, keyboard tabs and navigation, and the offline shell. The BEFORE images remain in the Antigravity evidence folder, alongside the Phase 11 AFTER captures and print proof. Manual screen-reader testing, physical-device GPS and optional model-backed speech were outside the local run.
 
 The workspace JavaScript bundle is approximately 1.05 MB minified and 290 kB gzip. The build reports one oversized workspace chunk. This is a bundle measurement from local builds. It does not establish runtime performance in the field.
+
+A read-only Vercel check found that the production alias switched to a CLI deployment of Phase 11 commit `1f534537` after the original production hold was recorded. The deployment was ready on 2026-12-13 at 15:25:45 IST. The automatic Git deployment block for this branch remains in place. [Phase 11 deployment observation](PHASE_11_REPORT.md#deployment-boundary)
 
 ## Phase 10B public frontend
 

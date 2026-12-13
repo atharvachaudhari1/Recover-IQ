@@ -1,8 +1,10 @@
-import { execFileSync } from "node:child_process"
 import { randomBytes } from "node:crypto"
-import { existsSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { dirname } from "node:path"
 import { id, email } from "./local-demo.mjs"
 import { seedSynthetic } from "./seed-synthetic.mjs"
+import { hostedPostgres } from "./hosted-postgres.mjs"
+import { hostedDemoCredentialsPath } from "./hosted-demo-credentials.mjs"
 
 async function main() {
   const project = process.argv[2]
@@ -14,63 +16,12 @@ async function main() {
       "Supply the dedicated synthetic project reference and match RIQ_CONFIRM_SYNTHETIC_PROJECT.",
     )
   }
-  const host = process.env.RIQ_DB_HOST
-  const cert = process.env.RIQ_DB_CA_FILE
   const key = process.env.RIQ_SUPABASE_PUBLISHABLE_KEY
   const admin = process.env.RIQ_SUPABASE_SERVICE_ROLE_KEY
-  const dbPassword = process.env.RIQ_DB_PASSWORD
-  const direct = host === "db." + project + ".supabase.co"
-  if (
-    (!direct && !/^[a-z0-9-]+\.pooler\.supabase\.com$/.test(host ?? "")) ||
-    !dbPassword ||
-    !cert ||
-    !existsSync(cert) ||
-    !/^sb_publishable_/.test(key ?? "") ||
-    !admin
-  ) {
-    throw Error(
-      "Provide the dedicated project's database host, CA, database password and Supabase keys privately.",
-    )
+  if (!/^sb_publishable_/.test(key ?? "") || !admin) {
+    throw Error("Provide the dedicated project's Supabase keys privately.")
   }
-  const env = {
-    PATH: process.env.PATH,
-    SystemRoot: process.env.SystemRoot,
-    PGPASSWORD: dbPassword,
-    PGSSLMODE: "verify-full",
-    PGSSLROOTCERT: cert,
-    PGCONNECT_TIMEOUT: "15",
-  }
-  const db = (sql) => {
-    try {
-      return execFileSync(
-        "psql",
-        [
-          "-XwqAt",
-          "-h",
-          host,
-          "-p",
-          "5432",
-          "-d",
-          "postgres",
-          "-U",
-          direct ? "postgres" : "postgres." + project,
-          "-v",
-          "ON_ERROR_STOP=1",
-        ],
-        {
-          input: sql,
-          encoding: "utf8",
-          env,
-          timeout: 25000,
-          stdio: ["pipe", "pipe", "pipe"],
-        },
-      ).trim()
-    } catch {
-      throw Error(
-        "Hosted database operation failed. Check the hostname, certificate, credentials and migration state.",
-      )
-    }
-  }
+  const db = hostedPostgres(project)
   if (
     db(
       "select exists(select from public.organizations where id not in ('" +
@@ -85,7 +36,7 @@ async function main() {
   ) {
     throw Error("The target contains identities outside the synthetic fixture.")
   }
-  const file = ".env.hosted-users." + project + ".local"
+  const file = hostedDemoCredentialsPath(project)
   const users = [
     "executive",
     "l1",
@@ -103,6 +54,7 @@ async function main() {
         "Recover the existing synthetic credential file before resuming provisioning.",
       )
     }
+    mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
     writeFileSync(
       file,
       JSON.stringify(

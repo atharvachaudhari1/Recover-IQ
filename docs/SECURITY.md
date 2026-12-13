@@ -2,7 +2,9 @@
 
 ## Phase 10A cloud boundary
 
-The public Phase 2 Auth settings reported signups enabled during preflight. Verify or disable signup in the approved change window before provisioning a synthetic demo. Owner confirmation follows authenticated target and data inspection, backup and a migration dry run. The hosted frontend uses only the publishable key. Administrative PostgreSQL access, Edge credentials and demo user passwords belong in restricted local or server-side storage. The worker is configured for hosted simulation. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
+The public Phase 2 Auth settings reported signups enabled during preflight. The approved change turned off public signup and verified the new setting before provisioning the synthetic demo. The Vite hosted profile uses only the publishable key, with administrative PostgreSQL and Edge credentials confined to the operator or server environment. Demo users each have a generated password in the ignored operator directory.
+
+The deployed `delivery-worker` rejects requests without its private worker token. The active Cron job retrieves that token from Supabase Vault. All enabled messaging adapters run locally within the simulation, and settlement uses the signed synthetic ledger. Owner approval, encrypted backup and a migration dry run preceded remote writes. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
 
 ## Phase 8 boundaries
 

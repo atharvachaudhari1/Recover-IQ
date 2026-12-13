@@ -13,6 +13,8 @@ npm run dev
 
 Open the URL printed by Vite. The landing route works with no environment file or hosted account.
 
+On the deployment branch, `npm run dev:hosted` runs the browser app against the verified synthetic Supabase Cloud project using `.env.hosted.local`. The normal development profile uses the loopback Docker setup. [Hosted setup and verification](docs/DEPLOYMENT.md#phase-10a-cloud-database-gate)
+
 ## Build and preview
 
 ```sh

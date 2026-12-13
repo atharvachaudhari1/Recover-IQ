@@ -62,7 +62,7 @@ select jsonb_build_object(
     from relations r join pg_trigger t on t.tgrelid=r.oid where not t.tgisinternal
   ),
   'routine_definitions', (
-    select md5(jsonb_agg(jsonb_build_array(r.schema_name, r.proname, r.signature, pg_get_functiondef(r.oid))
+    select md5(jsonb_agg(jsonb_build_array(r.schema_name, r.proname, r.signature, replace(pg_get_functiondef(r.oid), chr(13), ''))
       order by r.schema_name, r.proname, r.signature)::text)
     from routines r
   ),

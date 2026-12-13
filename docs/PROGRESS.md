@@ -1,12 +1,24 @@
 # Recover-IQ progress
 
+## Phase 10A hosted backend
+
+The dedicated Free project `rjrgjipqgebxoqrilhvw` is running PostgreSQL 17.12 in Mumbai. After owner approval, all 20 planned migrations applied and the hosted catalog matched the tested local reference, including 42 public RLS tables, 28 policies, 40 public security-definer routines and the scoped Realtime publication. All 79 application routine definitions matched after normalizing line endings.
+
+The initial seed created two synthetic organizations, eight cases and 18 demo identities covering all five roles. Public signup is disabled. The `delivery-worker` is active in `hosted_synthetic` mode. Supabase Cron invokes it once per minute with a Vault token. Successful Cron runs and HTTP responses were observed, including the dispatch of a labeled local simulation and escalation of a synthetic overdue promise.
+
+Hosted API verification passed across separate users for role access, tenant isolation, canonical intake replay, default classification, assignment and reassignment, promise and dispute routing, Firewall holds and caps, scoped Realtime delivery, independent policy approval and rollback, and audit write denial. The hosted Edge checkpoint was signed with an independent Ed25519 key, matched the database prefix, and rejected tampered bytes.
+
+Chromium against the hosted backend passed CSV intake, ranking, field capture, offline replay, stale-draft purging, signed partial and full settlement, payment replay, receipts, report totals and Digital Twin assumption changes. An independent executive browser session displayed the resulting hosted report total of ₹2,813.00 in simulated settlement. The locally running hosted Vite profile authenticated and read case data with Docker API traffic blocked.
+
+TypeScript and the standard, hosted and Docker build profiles passed. The local Docker database remained available as a fallback. The work incurred ₹0 in incremental charges. Authorization for the frontend deployment is a separate stage. [Deployment and verification commands](DEPLOYMENT.md#phase-10a-cloud-database-gate)
+
 ## Phase 10A cloud preflight
 
 The deployment branch was based on verified Phase 9 commit `0086b7b6819b7c90ca1fe277ca8480c33491ea89`. The Phase 2 candidate responded to the public Auth health check. Public signup was enabled, PostgREST returned `PGRST205` for the organizations relation, and the delivery-worker gateway returned `NOT_FOUND`. A separate hosted Vite profile and repeatable SQL inventory and catalog checks are available. The latter checks were exercised on the loopback Phase 9 database.
 
 Authenticated inspection through the project-specific Session pooler verified PostgreSQL 17.12 and found zero application tables, migration versions, Auth users, Storage buckets and objects. The roles, schema and data dumps are encrypted in the ignored operator directory and passed a decryption and checksum round trip. The CLI dry run listed all 20 existing migrations, with no role or seed changes. A second read-only inventory found no changes after the preview.
 
-Free plan and dedicated project confirmation, CLI management authentication and explicit owner approval to apply are pending. Cloud seeding, hosted role smoke tests, Edge and Cron configuration, and Vercel acceptance remain pending. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
+This was the approval evidence used before the hosted changes described above. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
 
 ## Phase 9 integration readiness
 

@@ -1,23 +1,30 @@
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
-import { db, id, login, runtime } from "./local-demo.mjs"
+import { db as localDb, id, login, runtime } from "./local-demo.mjs"
 import { sandboxBody, signedSandboxEvent } from "./payment-sandbox.mjs"
 
-async function signIn(browser, url, role, identity = role) {
+async function signIn(browser, url, role, identity, fixture) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
   })
   const page = await context.newPage()
+  let cloudRequests = 0
+  context.on("request", (request) => {
+    if (fixture.origin && request.url().startsWith(fixture.origin + "/"))
+      cloudRequests++
+  })
+  if (fixture.origin)
+    await context.route("http://127.0.0.1:55321/**", (route) => route.abort())
   await page.goto(url + "/sign-in")
   await page
     .getByLabel("Email", { exact: true })
     .fill("cedar." + identity + "@example.test")
-  await page
-    .getByLabel("Password")
-    .fill(readFileSync(".env.demo.local", "utf8").trim())
+  await page.getByLabel("Password").fill(fixture.password(identity))
   await page.getByRole("button", { name: "Sign in", exact: true }).click()
   await page.waitForURL(url + "/" + role)
+  if (fixture.origin)
+    assert.ok(cloudRequests > 0, "Sign-in must use the cloud endpoint.")
   return { context, page }
 }
 
@@ -27,9 +34,19 @@ const result = async (request) => {
   return data
 }
 
-export async function checkPhase9Browser(browser, url) {
+export async function checkPhase9Browser(
+  browser,
+  url,
+  fixture = {
+    db: localDb,
+    staff: () => login(runtime(), "cedar", "l1"),
+    password: () => readFileSync(".env.demo.local", "utf8").trim(),
+    settle: (intent) => signedSandboxEvent(JSON.stringify(sandboxBody(intent))),
+  },
+) {
+  const { db } = fixture
   const token = randomUUID().replaceAll("-", "").slice(0, 18)
-  const client = await login(runtime(), "cedar", "l1")
+  const client = await fixture.staff()
   const org = id("cedar")
   const scope = {
     p_org: org,
@@ -40,8 +57,8 @@ export async function checkPhase9Browser(browser, url) {
   const initial = await summary()
   let manager, portal, agent, activeAssignment
   try {
-    manager = await signIn(browser, url, "l1")
-    portal = await signIn(browser, url, "borrower")
+    manager = await signIn(browser, url, "l1", "l1", fixture)
+    portal = await signIn(browser, url, "borrower", "borrower", fixture)
     await manager.page.getByRole("link", { name: "Case intake" }).click()
     await manager.page
       .getByLabel("Branch and portfolio")
@@ -166,6 +183,7 @@ export async function checkPhase9Browser(browser, url) {
       url,
       "agent",
       assignment.agent_id === id("cedar/member/agent") ? "agent" : "agent2",
+      fixture,
     )
     await agent.page.goto(url + "/agent/cases/" + high + "/notes")
     await agent.page
@@ -178,6 +196,18 @@ export async function checkPhase9Browser(browser, url) {
     await agent.context.setOffline(true)
     await agent.page.reload()
     await agent.page.getByLabel("Saved case").selectOption(high)
+    if (fixture.origin) {
+      await agent.page
+        .getByLabel("Original words or activity notes")
+        .fill("Synthetic offline sync " + token)
+      await agent.page.getByRole("button", { name: "Save field draft" }).click()
+      await agent.page.getByText(/note .* Pending sync/).waitFor()
+      await agent.context.setOffline(false)
+      await agent.page.getByText(/note .* Accepted by server/).waitFor()
+      await agent.context.setOffline(true)
+      await agent.page.reload()
+      await agent.page.getByLabel("Saved case").selectOption(high)
+    }
     await agent.page
       .getByLabel("Original words or activity notes")
       .fill("Synthetic draft after revocation " + token)
@@ -194,7 +224,7 @@ export async function checkPhase9Browser(browser, url) {
       .waitFor()
     assert.equal(
       db(`select count(*) from public.activities where case_id='${high}';`),
-      "0",
+      fixture.origin ? "1" : "0",
     )
 
     await manager.page.getByLabel("Template revision").fill("demo-v2")
@@ -221,10 +251,9 @@ export async function checkPhase9Browser(browser, url) {
         .first()
       const pending = await item.textContent()
       assert.match(pending, /^[a-f0-9-]{36}$/)
-      assert.equal(
-        signedSandboxEvent(JSON.stringify(sandboxBody(pending))).outcome,
-        "capture_posted",
-      )
+      assert.equal((await fixture.settle(pending)).outcome, "capture_posted")
+      if (fixture.origin)
+        assert.equal((await fixture.settle(pending)).outcome, "replay")
       await portal.page
         .getByText("Remaining " + remaining + " INR", { exact: false })
         .waitFor()
@@ -238,6 +267,8 @@ export async function checkPhase9Browser(browser, url) {
     await portal.page
       .getByRole("heading", { name: "Payment receipt" })
       .waitFor()
+    if (fixture.origin)
+      await portal.page.getByText("Verified hosted simulation").waitFor()
     const settled = await summary()
     assert.equal(
       BigInt(settled.collected_minor),
@@ -285,7 +316,8 @@ export async function checkPhase9Browser(browser, url) {
     assert.equal(optimistic.assumptions.digital_success_pct, 100)
     assert.notDeepEqual(optimistic.results, pessimistic.results)
     console.log(
-      "Phase 9 browser passed: new CSV accounts and borrower, risk ordering, staffing eligibility and workload ranking, revoked cache purging, policy denial, two signed payments, receipt, stored metrics and audit, and changed Digital Twin assumptions.",
+      (fixture.origin ? "Cloud browser" : "Phase 9 browser") +
+        " passed: CSV intake, ranking and assignment, offline authorization, policy denial, signed payments, receipt, reports, audit and changed Digital Twin assumptions.",
     )
   } finally {
     if (activeAssignment)
@@ -293,5 +325,6 @@ export async function checkPhase9Browser(browser, url) {
         where id='${activeAssignment}' and ended_at is null;`)
     for (const session of [manager, portal, agent])
       await session?.context.close()
+    if (fixture.origin) await client.auth.signOut({ scope: "local" })
   }
 }

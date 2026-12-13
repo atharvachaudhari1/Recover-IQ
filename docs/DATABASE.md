@@ -2,7 +2,9 @@
 
 ## Phase 10A verification
 
-The Phase 9 reference has 20 applied migrations and 42 RLS-enabled public tables. The read-only cloud preflight inventories migration versions, suspect Auth users, Storage objects, and application tables without sampling row values. The catalog comparison checks RLS, direct write grants, anonymized structural fingerprints and Realtime publication settings. Run both profiles before reporting hosted parity. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
+The dedicated hosted project applied the same 20 migrations as the Phase 9 local reference. Its 42 public tables are all RLS-enabled, with 28 public policies, 40 public security-definer routines and zero anonymous execute grants to public application routines. The application fingerprints matched the reference after normalizing Windows line endings. Realtime publishes inserts and updates for `public.case_updates` alone.
+
+The initial hosted seed created two synthetic organizations, four branches, four portfolios, six borrowers, eight loan accounts and cases, four active policies, four recovery agent profiles and 18 demo accounts. Later verification adds synthetic evidence to this baseline through the approved role and fixture workflows. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
 
 ## Phase 8 schema
 

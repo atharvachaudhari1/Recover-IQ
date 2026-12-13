@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { parseEnv } from "node:util"
 import { createClient } from "@supabase/supabase-js"
 import { email, id, options } from "./local-demo.mjs"
+import { hostedDemoCredentialsPath } from "./hosted-demo-credentials.mjs"
 
 const demand = (condition, label) => {
   if (!condition) throw Error(label)
@@ -23,7 +24,7 @@ async function run() {
     "The hosted frontend profile does not match the target.",
   )
   const { passwords } = JSON.parse(
-    readFileSync(".env.hosted-users." + project + ".local", "utf8"),
+    readFileSync(hostedDemoCredentialsPath(project), "utf8"),
   )
   const clients = []
   const create = () => createClient(origin, key, options)

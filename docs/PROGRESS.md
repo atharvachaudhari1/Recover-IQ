@@ -1,5 +1,11 @@
 # Recover-IQ progress
 
+## Phase 12A GitHub production integration
+
+The synchronized Phase 11 tree reached GitHub as `164df627f2fa64a364abb686a5e4db022a7bd727` before enabling its Git trigger. The existing Vercel Hobby project was already linked to `atharvachaudhari1/Recover-IQ`. Production branch tracking moved from `main` to `phase-11/corporate-ui`. The production build uses the hosted Vite profile. [Production deployment runbook](DEPLOYMENT.md#phase-12a-github-production-deployments)
+
+TypeScript, the hosted build, the three Phase 11 regression assertions and the read-only live baseline smoke passed. The smoke used existing synthetic identities for all five roles and exercised the PWA, authorization, payment simulation and Firewall availability without submitting actions.
+
 ## Phase 11 corporate UI
 
 The redesign resumes Phase 10B at `def4af5` on `phase-11/corporate-ui`. The preserved design uses the Navy and Trust Blue palette, Geist typography, shadcn/ui controls and responsive role navigation. The release covers the public and sign-in screens, all five role portals, tabbed case workspaces and focused case tasks, portfolio comparison, branch assignments and GPS verification, governance, reporting, and printable simulated receipts. [Route checklist and evidence](PHASE_11_REPORT.md)
@@ -10,7 +16,7 @@ TypeScript, all three build profiles and `npm run test:browser:all` passed on im
 
 The workspace JavaScript bundle is approximately 1.05 MB minified and 290 kB gzip. The build reports one oversized workspace chunk. This is a bundle measurement from local builds. It does not establish runtime performance in the field.
 
-A read-only Vercel check found that the production alias switched to a CLI deployment of Phase 11 commit `1f534537` after the original production hold was recorded. The deployment was ready on 2026-12-13 at 15:25:45 IST. The automatic Git deployment block for this branch remains in place. [Phase 11 deployment observation](PHASE_11_REPORT.md#deployment-boundary)
+The project owner authorized and deployed Phase 11 commit `1f534537` through the Vercel CLI. The deployment was ready on 2026-12-13 at 15:25:45 IST. At that point, automatic Git deployment for the branch was still blocked. [Phase 11 deployment observation](PHASE_11_REPORT.md#deployment-boundary)
 
 ## Phase 10B public frontend
 

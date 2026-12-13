@@ -38,9 +38,49 @@ npx --no-install supabase db dump --remote=$project --data-only --use-copy -x st
 Get-FileHash "$backup/roles.sql", "$backup/schema.sql", "$backup/data.sql"
 ```
 
+## Phase 12A GitHub production deployments
+
+[Recover-IQ](https://recover-iq-tau.vercel.app) uses the existing `bharat7/recover-iq` Vercel Hobby project and the `atharvachaudhari1/Recover-IQ` GitHub repository. The Production environment tracks `phase-11/corporate-ui`. A reviewed push to that branch triggers a Vercel production build and assigns the permanent URL when the build is ready. Other branches use preview behavior. [Git deployment behavior](https://vercel.com/docs/git)
+
+| Production setting | Value |
+| --- | --- |
+| Git branch | `phase-11/corporate-ui` |
+| Framework and root | Vite, repository root |
+| Install, build and output | `npm ci`, `npm run build:hosted`, `dist` |
+| Node.js | `26.x` |
+| Frontend mode | `hosted_synthetic` |
+| Production variables | `VITE_RIQ_MODE`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
+
+### Develop and release
+
+```sh
+git fetch origin
+git switch phase-11/corporate-ui
+git pull --ff-only origin phase-11/corporate-ui
+git switch -c codex/short-feature
+npm ci
+npm run typecheck
+npm run test:phase11
+npm run build:hosted
+```
+
+Run the relevant local integration or browser suite for the change. Review the diff, commit, then use `git push -u origin HEAD` to publish the feature branch. Open a pull request targeting `phase-11/corporate-ui`. After review, merging into that branch triggers deployment. For a commit already reviewed on a local checkout of the production branch, use `git push origin phase-11/corporate-ui`. `main` is the historical branch.
+
+### Verify each release
+
+1. Confirm the expected SHA at the head of `origin/phase-11/corporate-ui` with `git ls-remote --heads origin refs/heads/phase-11/corporate-ui`.
+2. Open [Vercel Deployments](https://vercel.com/bharat7/recover-iq/deployments). Confirm the GitHub source, branch, exact SHA, Production target and READY status. Open the deployment’s Build Logs for install and build details. `vercel inspect https://recover-iq-tau.vercel.app --scope bharat7 --logs` shows the logs for the deployment currently serving the alias.
+3. Run `npm run test:hosted:smoke -- rjrgjipqgebxoqrilhvw https://recover-iq-tau.vercel.app` with the existing private synthetic credentials and Chrome. The smoke checks all five roles, protected routes, the production Supabase origin, payment and Firewall availability, and PWA offline reload. It does not submit a payment, run outreach or modify business data.
+
+If a push has no deployment, check the exact GitHub commit, the Vercel GitHub App’s repository access, Production **Branch Tracking**, and the branch’s `git.deploymentEnabled` setting. Check for an Ignored Build Step and confirm that the commit author is linked to the Vercel owner when Hobby authorization requires it. If a build fails, inspect Build Logs, confirm the production variable names and targets, and push a reviewed correction. Review quota usage in the Vercel dashboard before retrying a quota-related failure. [GitHub integration troubleshooting](https://vercel.com/docs/git/vercel-for-github) · [Hobby limits](https://vercel.com/docs/plans/hobby)
+
+For an authorized emergency rollback, use the Vercel production deployment menu or `vercel rollback <verified-phase-11-production-url> --scope bharat7` when that release is eligible. Verify the alias and rerun the read-only smoke. A rollback pauses automatic assignment, so restore production auto-assignment after reviewing and promoting the approved fix. [Vercel rollback](https://vercel.com/docs/deployments/instant-rollback)
+
+This Git pipeline deploys the frontend. Changes to Supabase migrations, RLS, Edge Functions, schedules or secrets use the separate, controlled backend procedure above, with local migration evidence, a hosted dry run and explicit approval for the target.
+
 ## Phase 10B public frontend
 
-The [public Recover-IQ demo](https://recover-iq-tau.vercel.app) runs in the `bharat7` Vercel Hobby workspace. The production deployment used a tracked-file archive of `phase-10/cloud-deployment` at `293c93d9cbfa99cb9133a992fb616099e6eedb4d`. The deploy was uploaded through the authenticated CLI. Git pushes do not trigger a deploy for this project. [Vercel deployment record](https://vercel.com/bharat7/recover-iq/A9nGdDZqUxRtCgbEaAsHga2BpMp4)
+The initial public frontend used a tracked-file archive of `phase-10/cloud-deployment` at `293c93d9cbfa99cb9133a992fb616099e6eedb4d` in the `bharat7` Vercel Hobby workspace. It was uploaded through the authenticated CLI. [Historical Vercel deployment](https://vercel.com/bharat7/recover-iq/A9nGdDZqUxRtCgbEaAsHga2BpMp4)
 
 | Project setting | Production value |
 | --- | --- |

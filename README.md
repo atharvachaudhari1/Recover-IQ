@@ -4,6 +4,8 @@ Recover-IQ is an AI-powered debt collection prototype for banks and NBFCs, start
 
 The [Phase 11 implementation report](docs/PHASE_11_REPORT.md) lists the redesigned routes, local preview commands and verification evidence.
 
+Reviewed updates to `phase-11/corporate-ui` go through the native GitHub–Vercel production workflow. Use a feature branch for implementation and target the production branch only after review. [Production deployment runbook](docs/DEPLOYMENT.md#phase-12a-github-production-deployments)
+
 ## Local development
 
 Use Node.js 22.12+ in the 22.x series or Node.js 24+, with npm.

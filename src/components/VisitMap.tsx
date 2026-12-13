@@ -22,8 +22,11 @@ export default function VisitMap({
     const markers = featureGroup()
     observations.forEach(({ latitude, longitude, confirmed }, index) => {
       circleMarker([latitude, longitude], {
-        radius: 7,
-        color: confirmed ? "#087452" : "#2454a0",
+        radius: 8,
+        weight: 2,
+        fillOpacity: 0.75,
+        color: confirmed ? "#047857" : "#1D4ED8",
+        fillColor: confirmed ? "#10B981" : "#3B82F6",
       })
         .bindTooltip(
           "Visit " +
@@ -33,23 +36,43 @@ export default function VisitMap({
         .addTo(markers)
     })
     markers.addTo(display)
-    display.fitBounds(markers.getBounds(), { padding: [25, 25], maxZoom: 12 })
+    display.fitBounds(markers.getBounds(), { padding: [28, 28], maxZoom: 12 })
     return () => {
       display.remove()
     }
   }, [observations])
+
   return (
-    <figure>
+    <figure className="space-y-2">
       <div
         ref={target}
-        style={{ height: 220, width: "100%", background: "#e2e8f0", zIndex: 0 }}
+        className="h-56 w-full rounded-lg border border-border bg-slate-100"
+        style={{ zIndex: 0 }}
         role="region"
         aria-label="Coarse case visit locations"
         tabIndex={0}
       />
-      <figcaption>
-        Coarse visit markers without map tiles. Coordinates and evidence status
-        are listed below.
+      <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          Coarse 0.01° visit cells without external map tiles. Full records are
+          listed alongside.
+        </span>
+        <span className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1">
+            <span
+              className="size-2.5 rounded-full bg-emerald-600"
+              aria-hidden="true"
+            />
+            Confirmed
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span
+              className="size-2.5 rounded-full bg-primary"
+              aria-hidden="true"
+            />
+            Device reported
+          </span>
+        </span>
       </figcaption>
     </figure>
   )

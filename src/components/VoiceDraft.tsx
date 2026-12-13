@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react"
+import { Check, Mic, Square, Upload } from "lucide-react"
 import { errorText } from "@/components/Load"
+import { Button } from "@/components/ui/button"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { workspaceClient } from "@/services/workspace"
 
 export function VoiceDraft({
@@ -20,6 +24,7 @@ export function VoiceDraft({
   const mic = useRef<MediaStream>(undefined)
   const timer = useRef<number>(undefined)
   const alive = useRef(false)
+
   useEffect(() => {
     alive.current = true
     return () => {
@@ -29,6 +34,7 @@ export function VoiceDraft({
       if (timer.current) window.clearTimeout(timer.current)
     }
   }, [])
+
   async function start() {
     setError("")
     setText("")
@@ -63,6 +69,7 @@ export function VoiceDraft({
       setError(errorText(e))
     }
   }
+
   async function transcribe() {
     if (!audio) return
     setError("")
@@ -100,63 +107,100 @@ export function VoiceDraft({
       setBusy(false)
     }
   }
+
   return (
-    <details>
-      <summary>Draft from local audio</summary>
-      <p>
-        Use synthetic recordings. Review the transcription before saving the
-        original words.
-      </p>
-      <label>
-        Audio file
-        <input
-          type="file"
-          accept="audio/*,video/webm"
-          disabled={recording || busy}
-          onChange={(event) => {
-            setAudio(event.target.files?.[0])
-            setText("")
-          }}
-        />
-      </label>
-      {recording ? (
-        <button type="button" onClick={() => recorder.current?.stop()}>
-          Stop recording
-        </button>
-      ) : (
-        <button type="button" disabled={busy} onClick={() => void start()}>
-          Record demo audio
-        </button>
-      )}{" "}
-      <button
-        type="button"
-        disabled={!audio || busy || recording || !navigator.onLine}
-        onClick={() => void transcribe()}
-      >
-        Transcribe locally
-      </button>
-      {text && (
-        <>
-          <label>
-            Review transcription
-            <textarea
+    <details className="rounded-lg border border-border bg-secondary/35 p-3.5">
+      <summary className="cursor-pointer text-sm font-semibold text-navy">
+        Draft from local audio
+      </summary>
+      <div className="mt-3 space-y-3">
+        <p className="text-xs text-muted-foreground">
+          Use synthetic recordings with the local Faster-Whisper worker. Review
+          the transcription before saving the original words.
+        </p>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="voice-audio-file" className="text-xs">
+            Audio file
+          </Label>
+          <input
+            id="voice-audio-file"
+            type="file"
+            accept="audio/*,video/webm"
+            disabled={recording || busy}
+            className="block w-full rounded-md border border-input bg-card px-3 py-2 text-xs text-foreground file:mr-3 file:rounded file:border-0 file:bg-secondary file:px-2.5 file:py-1 file:text-xs file:font-medium"
+            onChange={(event) => {
+              setAudio(event.target.files?.[0])
+              setText("")
+            }}
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {recording ? (
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => recorder.current?.stop()}
+            >
+              <Square className="mr-1.5 size-3.5" aria-hidden="true" />
+              Stop recording
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => void start()}
+            >
+              <Mic className="mr-1.5 size-3.5" aria-hidden="true" />
+              Record demo audio
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            disabled={!audio || busy || recording || !navigator.onLine}
+            onClick={() => void transcribe()}
+          >
+            <Upload className="mr-1.5 size-3.5" aria-hidden="true" />
+            {busy ? "Transcribing…" : "Transcribe locally"}
+          </Button>
+        </div>
+
+        {text && (
+          <div className="space-y-2 rounded-md border border-border bg-card p-3">
+            <Label htmlFor="voice-review-text" className="text-xs">
+              Review transcription
+            </Label>
+            <Textarea
+              id="voice-review-text"
               rows={4}
               value={text}
               onChange={(event) => setText(event.target.value)}
             />
-          </label>
-          <button
-            type="button"
-            onClick={() => {
-              onApply(text)
-              setText("")
-            }}
-          >
-            Use reviewed draft
-          </button>
-        </>
-      )}
-      {error && <p role="alert">{error}</p>}
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                onApply(text)
+                setText("")
+              }}
+            >
+              <Check className="mr-1.5 size-3.5" aria-hidden="true" />
+              Use reviewed draft
+            </Button>
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="text-xs font-medium text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
     </details>
   )
 }

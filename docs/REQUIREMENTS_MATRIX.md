@@ -81,4 +81,6 @@ This register contains 63 trace items: 24 official PS01 rows and 39 submitted-de
 
 ## Coverage review
 
+The [Phase 11 implementation report](PHASE_11_REPORT.md#route-checklist) maps redesigned routes to these requirements and the existing acceptance suites.
+
 The official prose on pp. 1–3 is represented across PS-01–14 and PS-18–24. All 15 essential labels on p. 4 map to PS-01–15, and both labels on p. 5 map to PS-16–17. The p. 3 expected outcome maps to PS-23 and PS-24. No scored FinTech rubric is given. Source PPT coverage includes cover/demo context (PPT-23 and product identity), solution and cycle (PPT-01–09), stack/method and diagram (PPT-10–22), feasibility, adoption and impact (PPT-23–29 and PPT-33–39), and market/evidence references (PPT-30–32). The status column identifies locally verified coverage through Phase 9 and the remaining work for each source requirement. See [local verification](PROGRESS.md#verification-commands) and the [Phase 9 audit](FINAL_REQUIREMENT_AUDIT.md).

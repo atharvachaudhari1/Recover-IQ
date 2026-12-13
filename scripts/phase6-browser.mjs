@@ -1,3 +1,4 @@
+import { draftRow, openWorkspaceLink } from "./browser-ui.mjs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
@@ -14,7 +15,7 @@ async function signIn(browser, url, role, options = {}) {
   await page
     .getByLabel("Email", { exact: true })
     .fill("cedar." + role + "@example.test")
-  await page.getByLabel("Password").fill(pass())
+  await page.getByLabel("Password", { exact: true }).fill(pass())
   await page.getByRole("button", { name: "Sign in", exact: true }).click()
   await page.waitForURL(url + "/" + role)
   return { context, page }
@@ -50,9 +51,9 @@ export async function checkPhase6Browser(browser, url) {
     await page
       .getByText("Draft saved. Open Field sync to check its status.")
       .waitFor()
-    await page.getByRole("link", { name: "Field sync" }).click()
+    await openWorkspaceLink(page, "Field sync")
     await page.getByRole("heading", { name: "Field sync" }).waitFor()
-    await page.getByText(/visit .* Accepted by server/).waitFor()
+    await draftRow(page, "visit", "Accepted by server").waitFor()
     await page.evaluate(() => navigator.serviceWorker.ready)
     await page.waitForFunction(() => !!navigator.serviceWorker.controller)
     await context.setOffline(true)
@@ -61,7 +62,7 @@ export async function checkPhase6Browser(browser, url) {
     await page.getByLabel("Original language").selectOption("mr")
     await page.getByLabel("Original words or activity notes").fill(words)
     await page.getByRole("button", { name: "Save field draft" }).click()
-    await page.getByText(/note .* Pending sync/).waitFor()
+    await draftRow(page, "note", "Pending sync").waitFor()
     const privatePackets = await page.evaluate(async (plaintext) => {
       const db = await new Promise((resolve, reject) => {
         const request = indexedDB.open("recover-iq-field")
@@ -92,10 +93,18 @@ export async function checkPhase6Browser(browser, url) {
     }, words)
     assert.equal(privatePackets, true)
     await context.setOffline(false)
-    await page.getByText(/note .* Accepted by server/).waitFor()
+    await draftRow(page, "note", "Accepted by server").waitFor()
     l2 = await signIn(browser, url, "l2")
     await l2.page.goto(url + "/l2/cases/" + target)
-    await l2.page.getByText(words, { exact: true }).waitFor()
+    const fieldActivity = l2.page.getByRole("heading", {
+      name: "Field activity",
+      exact: true,
+    })
+    await l2.page
+      .locator('[data-slot="card"]')
+      .filter({ has: fieldActivity })
+      .getByText(words, { exact: true })
+      .waitFor()
     await l2.page
       .locator("li")
       .filter({ hasText: "Synthetic location check " + tag })
@@ -113,7 +122,7 @@ export async function checkPhase6Browser(browser, url) {
     borrower = await signIn(browser, url, "borrower")
     const base = url + "/borrower/cases/" + target
     await borrower.page.goto(base + "/promises")
-    await borrower.page.getByLabel("Amount in paise").fill("6000")
+    await borrower.page.getByLabel("Promised amount (INR ₹)").fill("60.00")
     await borrower.page
       .getByLabel("Promised payment date")
       .fill(new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10))
@@ -126,7 +135,7 @@ export async function checkPhase6Browser(browser, url) {
     await borrower.page.getByLabel("Describe the issue").fill(marker)
     await borrower.page.getByRole("button", { name: "Submit dispute" }).click()
     await borrower.page.getByText("Dispute submitted for review.").waitFor()
-    await l2.page.getByRole("link", { name: "Review queue" }).click()
+    await openWorkspaceLink(l2.page, "Review queue")
     await l2.page
       .locator("li")
       .filter({ hasText: marker })

@@ -1,3 +1,4 @@
+import { caseLinks, openWorkspaceLink } from "./browser-ui.mjs"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { randomUUID } from "node:crypto"
@@ -15,7 +16,7 @@ async function signIn(browser, url, role, expectedRole = role) {
     .getByLabel("Email", { exact: true })
     .fill("cedar." + role + "@example.test")
   await page
-    .getByLabel("Password")
+    .getByLabel("Password", { exact: true })
     .fill(readFileSync(".env.demo.local", "utf8").trim())
   await page.getByRole("button", { name: "Sign in", exact: true }).click()
   await page.waitForURL(url + "/" + expectedRole)
@@ -51,15 +52,15 @@ export async function checkPhase5Browser(browser, url) {
     const borrower = await signIn(browser, url, "borrower")
     const { page } = manager
     await h(page, "Cases")
-    await page
-      .getByRole("link", { name: "Case " + target, exact: true })
+    await caseLinks(page)
+      .and(page.locator(`a[data-case-id="${target}"]`))
       .click()
     await h(page, "Risk assessment")
     await page
       .getByText("Rule-based recovery priority", { exact: true })
       .waitFor()
     await page
-      .getByText(/threshold met/)
+      .getByText(/threshold met/i)
       .first()
       .waitFor()
     await h(page, "Agent allocation")
@@ -74,7 +75,7 @@ export async function checkPhase5Browser(browser, url) {
       .click()
     await page
       .getByRole("status")
-      .filter({ hasText: "ALLOW · capacity reserved" })
+      .filter({ hasText: /allowed.*capacity reserved/i })
       .waitFor()
     const action = db(
       `select j.id from outbox_jobs j join recovery_actions a on a.id=j.action_id where a.case_id='${target}'`,
@@ -85,23 +86,23 @@ export async function checkPhase5Browser(browser, url) {
       "simulated",
     )
     await page.reload()
-    await page.getByText(/simulated only/).waitFor()
+    await page
+      .getByText("Simulated only (no live delivery)", { exact: true })
+      .waitFor()
     assert.ok(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     )
 
-    await page.getByRole("link", { name: "Policies", exact: true }).click()
+    await openWorkspaceLink(page, "Policies")
     await h(page, "Synthetic policies")
-    const pair = page
-      .locator("section")
-      .filter({
-        has: page.getByRole("heading", {
-          name: "Branch 1 / Portfolio 1",
-          exact: true,
-        }),
-      })
+    const pair = page.locator("section").filter({
+      has: page.getByRole("heading", {
+        name: /Branch 1.*Portfolio 1/i,
+        exact: true,
+      }),
+    })
     await pair.getByText("Propose revision", { exact: true }).click()
     const expires = new Date(Date.now() + 9 * 86400000)
     expires.setMinutes(expires.getMinutes() - expires.getTimezoneOffset())
@@ -117,25 +118,21 @@ export async function checkPhase5Browser(browser, url) {
       `select id from policy_versions where org_id='${org}' and state='proposed' order by created_at desc limit 1`,
     )
     assert.match(version, /^[a-f0-9-]{36}$/)
-    await peer.page.getByRole("link", { name: "Policies", exact: true }).click()
+    await openWorkspaceLink(peer.page, "Policies")
     await peer.page
-      .locator("li")
-      .filter({ hasText: version })
+      .locator(`li[data-policy-id="${version}"]`)
       .getByRole("button", { name: "Approve policy" })
       .click()
     await peer.page
       .getByRole("status")
       .filter({ hasText: "Policy · activated" })
       .waitFor()
-    await page.getByRole("link", { name: "Audit", exact: true }).click()
+    await openWorkspaceLink(page, "Audit")
     await h(page, "Audit trail")
     await page.getByRole("button", { name: "Verify audit chain" }).click()
     await page.getByRole("status").filter({ hasText: "Chain valid" }).waitFor()
 
-    await borrower.page
-      .getByRole("link", { name: /^Case [0-9a-f]/ })
-      .first()
-      .click()
+    await caseLinks(borrower.page).first().click()
     await h(borrower.page, "Case details")
     assert.equal(
       await borrower.page

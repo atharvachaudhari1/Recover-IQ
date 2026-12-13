@@ -7,8 +7,38 @@ import {
   type FormEvent,
 } from "react"
 import { Link } from "react-router"
+import {
+  CalendarClock,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  FileWarning,
+  MapPin,
+  RefreshCw,
+  ShieldAlert,
+  Trash2,
+  Wifi,
+  WifiOff,
+  XCircle,
+} from "lucide-react"
 import { Load, errorText, type Membership } from "@/components/Load"
 import { VoiceDraft } from "@/components/VoiceDraft"
+import { CurrencyInput } from "@/components/common/CurrencyInput"
+import { RefChip } from "@/components/common/RefChip"
+import { EmptyState, StatusNotice } from "@/components/common/StateFeedback"
+import { StatusPill } from "@/components/data/StatusBadge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { NativeSelect } from "@/components/ui/native-select"
+import { Textarea } from "@/components/ui/textarea"
 import {
   discardDraft,
   fieldChange,
@@ -20,6 +50,14 @@ import {
 } from "@/offline/fieldDrafts"
 import { workspaceClient, workspaceMode } from "@/services/workspace"
 import type { Json } from "@/types/database"
+import {
+  buildReadableRefs,
+  formatDateTime,
+  formatINR,
+  formatLabel,
+  formatShortRef,
+  paiseStringFromRupees,
+} from "@/utils/format"
 
 const VisitMap = lazy(() => import("@/components/VisitMap"))
 
@@ -32,6 +70,7 @@ const labels: Record<string, string> = {
   invalid_observed_time: "Invalid capture time",
 }
 const label = (status: string) => labels[status] ?? status.replaceAll("_", " ")
+
 const outcome = (result: Json) => {
   if (
     !result ||
@@ -53,6 +92,7 @@ export function FieldHistory({
   const [revision, refresh] = useState(0)
   const [failure, setFailure] = useState("")
   const [busy, setBusy] = useState(false)
+
   async function review(
     activity: string,
     choice: "confirmed" | "insufficient",
@@ -76,94 +116,139 @@ export function FieldHistory({
       setBusy(false)
     }
   }
+
   return (
-    <section>
-      <h2>Field activity</h2>
-      {failure && <p role="alert">{failure}</p>}
-      <Load
-        key={revision}
-        fetchData={async () => {
-          const { data, error } = await workspaceClient()
-            .from("activities")
-            .select(
-              "id,kind,language,original_words,observed_at,accepted_at,latitude_cell,longitude_cell,accuracy_m,redacted_at",
-            )
-            .eq("case_id", caseId)
-            .order("accepted_at", { ascending: false })
-            .limit(50)
-          if (error) throw error
-          const visits = data
-            .filter((activity) => activity.kind === "visit")
-            .map(({ id }) => id)
-          if (!visits.length)
-            return { items: data, reviews: new Map<string, string>() }
-          const reviews = await workspaceClient()
-            .from("field_visit_reviews")
-            .select("activity_id,outcome")
-            .in("activity_id", visits)
-          if (reviews.error) throw reviews.error
-          return {
-            items: data,
-            reviews: new Map(
-              reviews.data.map((row) => [row.activity_id, row.outcome]),
-            ),
-          }
-        }}
-      >
-        {({ items, reviews }) =>
-          items.length ? (
-            <>
-              {items.some((item) => item.latitude_cell !== null) && (
-                <Suspense fallback={<p>Loading visit map…</p>}>
-                  <VisitMap
-                    observations={items.flatMap((item) =>
-                      item.latitude_cell !== null &&
-                      item.longitude_cell !== null
-                        ? [
-                            {
-                              id: item.id,
-                              latitude: item.latitude_cell,
-                              longitude: item.longitude_cell,
-                              confirmed: reviews.get(item.id) === "confirmed",
-                            },
-                          ]
-                        : [],
-                    )}
-                  />
-                </Suspense>
-              )}
-              <ol>
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <strong>
-                      {item.kind} · {item.language}
-                    </strong>
-                    <p style={{ whiteSpace: "pre-wrap" }}>
-                      {item.original_words}
-                    </p>
-                    <p>
-                      Observed {new Date(item.observed_at).toLocaleString()} ·
-                      Recorded {new Date(item.accepted_at).toLocaleString()}
-                    </p>
-                    {item.kind === "visit" && (
-                      <>
-                        <p>
-                          {item.latitude_cell === null
-                            ? "Location unavailable"
-                            : `Device-reported coarse location ${item.latitude_cell}, ${item.longitude_cell} · Reported accuracy ${item.accuracy_m} m`}
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+          <MapPin className="size-4 text-primary" aria-hidden="true" />
+          <span>Field activity</span>
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Chronological accepted calls, notes, and GPS visit check-ins.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <StatusNotice message={failure} variant="error" />
+        <Load
+          key={revision}
+          fetchData={async () => {
+            const { data, error } = await workspaceClient()
+              .from("activities")
+              .select(
+                "id,kind,language,original_words,observed_at,accepted_at,latitude_cell,longitude_cell,accuracy_m,redacted_at",
+              )
+              .eq("case_id", caseId)
+              .order("accepted_at", { ascending: false })
+              .limit(50)
+            if (error) throw error
+            const visits = data
+              .filter((activity) => activity.kind === "visit")
+              .map(({ id }) => id)
+            if (!visits.length)
+              return { items: data, reviews: new Map<string, string>() }
+            const reviews = await workspaceClient()
+              .from("field_visit_reviews")
+              .select("activity_id,outcome")
+              .in("activity_id", visits)
+            if (reviews.error) throw reviews.error
+            return {
+              items: data,
+              reviews: new Map(
+                reviews.data.map((row) => [row.activity_id, row.outcome]),
+              ),
+            }
+          }}
+        >
+          {({ items, reviews }) =>
+            items.length ? (
+              <div className="space-y-4">
+                {items.some((item) => item.latitude_cell !== null) && (
+                  <Suspense
+                    fallback={
+                      <p className="text-sm text-muted-foreground">
+                        Loading visit map…
+                      </p>
+                    }
+                  >
+                    <VisitMap
+                      observations={items.flatMap((item) =>
+                        item.latitude_cell !== null &&
+                        item.longitude_cell !== null
+                          ? [
+                              {
+                                id: item.id,
+                                latitude: item.latitude_cell,
+                                longitude: item.longitude_cell,
+                                confirmed: reviews.get(item.id) === "confirmed",
+                              },
+                            ]
+                          : [],
+                      )}
+                    />
+                  </Suspense>
+                )}
+
+                <ol className="space-y-3">
+                  {items.map((item) => {
+                    const visitOutcome = reviews.get(item.id)
+                    return (
+                      <li
+                        key={item.id}
+                        className="rounded-lg border border-border bg-secondary/20 p-3.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <StatusPill tone="info">
+                              {formatLabel(item.kind)}
+                            </StatusPill>
+                            <StatusPill tone="neutral">
+                              {formatLabel(item.language)}
+                            </StatusPill>
+                          </div>
+                          {item.kind === "visit" && (
+                            <StatusPill
+                              tone={
+                                visitOutcome === "confirmed"
+                                  ? "success"
+                                  : visitOutcome
+                                    ? "danger"
+                                    : "warning"
+                              }
+                            >
+                              {visitOutcome === "confirmed"
+                                ? "Manager-confirmed evidence"
+                                : visitOutcome
+                                  ? "Evidence insufficient"
+                                  : "Unreviewed device report"}
+                            </StatusPill>
+                          )}
+                        </div>
+
+                        <p className="mt-2.5 rounded-md border border-border bg-card p-3 text-sm whitespace-pre-wrap text-foreground">
+                          {item.original_words}
                         </p>
-                        <p>
-                          {reviews.get(item.id) === "confirmed"
-                            ? "Manager-confirmed evidence"
-                            : reviews.has(item.id)
-                              ? "Evidence insufficient"
-                              : "Unreviewed device report"}
-                        </p>
-                        {canReview &&
+
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                          <span>Observed {formatDateTime(item.observed_at)}</span>
+                          <span>Recorded {formatDateTime(item.accepted_at)}</span>
+                          {item.kind === "visit" && (
+                            <span>
+                              {item.latitude_cell === null
+                                ? "Location unavailable"
+                                : `Device-reported coarse location ${item.latitude_cell}, ${item.longitude_cell} · Reported accuracy ${item.accuracy_m} m`}
+                            </span>
+                          )}
+                        </div>
+
+                        {item.kind === "visit" &&
+                          canReview &&
                           !item.redacted_at &&
                           !reviews.has(item.id) && (
-                            <>
-                              <button
+                            <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+                              <Button
+                                type="button"
+                                size="sm"
                                 onClick={() =>
                                   void review(item.id, "confirmed")
                                 }
@@ -173,30 +258,43 @@ export function FieldHistory({
                                   item.accuracy_m > 1000
                                 }
                               >
+                                <CheckCircle2
+                                  className="mr-1.5 size-3.5"
+                                  aria-hidden="true"
+                                />
                                 Confirm visit evidence
-                              </button>
-                              <button
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
                                 disabled={busy}
                                 onClick={() =>
                                   void review(item.id, "insufficient")
                                 }
                               >
+                                <XCircle
+                                  className="mr-1.5 size-3.5"
+                                  aria-hidden="true"
+                                />
                                 Mark evidence insufficient
-                              </button>
-                            </>
+                              </Button>
+                            </div>
                           )}
-                      </>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </>
-          ) : (
-            <p>No field records yet.</p>
-          )
-        }
-      </Load>
-    </section>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                No field records yet.
+              </p>
+            )
+          }
+        </Load>
+      </CardContent>
+    </Card>
   )
 }
 
@@ -214,55 +312,76 @@ export function FieldCapture({
   const [lease, setLease] = useState<FieldLease>()
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+
   return (
-    <section>
-      <h2>Capture field evidence</h2>
-      {lease ? (
-        <EvidenceForm member={member} lease={lease} initial={initial} />
-      ) : (
-        <button
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true)
-            setError("")
-            try {
-              const { data, error } = await workspaceClient().rpc(
-                "issue_field_lease",
-                { p_case: caseId },
-              )
-              if (error) throw error
-              if (
-                !data ||
-                typeof data !== "object" ||
-                Array.isArray(data) ||
-                typeof data.id !== "string" ||
-                typeof data.expires_at !== "string" ||
-                typeof data.issued_at !== "string" ||
-                data.case_id !== caseId ||
-                typeof data.case_version !== "number"
-              )
-                throw Error("The server returned an invalid lease.")
-              const issued = {
-                id: data.id,
-                expires_at: data.expires_at,
-                issued_at: data.issued_at,
-                case_id: caseId,
-                case_version: data.case_version,
-              }
-              await rememberCase(member, issued, dpd)
-              setLease(issued)
-            } catch (e) {
-              setError(errorText(e))
-            } finally {
-              setBusy(false)
-            }
-          }}
-        >
-          Prepare field capture
-        </button>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </section>
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+          <MapPin className="size-4 text-primary" aria-hidden="true" />
+          <span>Capture field evidence</span>
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Prepare a time-limited offline field lease, then log borrower notes,
+          calls, or consented coarse GPS visits.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {lease ? (
+          <EvidenceForm member={member} lease={lease} initial={initial} />
+        ) : (
+          <div className="space-y-3 rounded-lg border border-dashed border-border bg-secondary/20 p-5 text-center">
+            <p className="text-sm text-muted-foreground">
+              Issue an 8-hour encrypted offline lease before recording evidence
+              in weak-network areas.
+            </p>
+            <Button
+              type="button"
+              size="lg"
+              disabled={busy}
+              className="min-h-11 w-full sm:w-auto"
+              onClick={async () => {
+                setBusy(true)
+                setError("")
+                try {
+                  const { data, error } = await workspaceClient().rpc(
+                    "issue_field_lease",
+                    { p_case: caseId },
+                  )
+                  if (error) throw error
+                  if (
+                    !data ||
+                    typeof data !== "object" ||
+                    Array.isArray(data) ||
+                    typeof data.id !== "string" ||
+                    typeof data.expires_at !== "string" ||
+                    typeof data.issued_at !== "string" ||
+                    data.case_id !== caseId ||
+                    typeof data.case_version !== "number"
+                  )
+                    throw Error("The server returned an invalid lease.")
+                  const issued = {
+                    id: data.id,
+                    expires_at: data.expires_at,
+                    issued_at: data.issued_at,
+                    case_id: caseId,
+                    case_version: data.case_version,
+                  }
+                  await rememberCase(member, issued, dpd)
+                  setLease(issued)
+                } catch (e) {
+                  setError(errorText(e))
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              Prepare field capture
+            </Button>
+          </div>
+        )}
+        <StatusNotice message={error} variant="error" />
+      </CardContent>
+    </Card>
   )
 }
 
@@ -288,6 +407,7 @@ function EvidenceForm({
   const [error, setError] = useState("")
   const [words, setWords] = useState("")
   const [language, setLanguage] = useState("en")
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
@@ -321,56 +441,70 @@ function EvidenceForm({
       setBusy(false)
     }
   }
+
   return (
-    <form onSubmit={save}>
-      <p>
-        Use fictional evidence. Offline lease expires{" "}
-        {new Date(lease.expires_at).toLocaleString()}.
-      </p>
-      <label>
-        Activity type
-        <select
-          value={kind}
-          onChange={(e) => {
-            const selected = e.target.value
-            if (
-              selected === "note" ||
-              selected === "call" ||
-              selected === "visit"
-            )
-              setKind(selected)
-            setPosition(undefined)
-          }}
-        >
-          <option value="note">Note</option>
-          <option value="call">Call log</option>
-          <option value="visit">Visit check-in</option>
-        </select>
-      </label>
-      <label>
-        Original language
-        <select
-          name="language"
-          value={language}
-          onChange={(event) => setLanguage(event.target.value)}
-        >
-          <option value="en">English</option>
-          <option value="hi">हिन्दी</option>
-          <option value="mr">मराठी</option>
-          <option value="other">Other</option>
-        </select>
-      </label>
-      <label>
-        Original words or activity notes
-        <textarea
+    <form onSubmit={save} className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <Clock className="size-3.5 text-primary" aria-hidden="true" />
+          Offline lease expires {formatDateTime(lease.expires_at)}
+        </span>
+        <span>Synthetic evidence only</span>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="evidence-kind">Activity type</Label>
+          <NativeSelect
+            id="evidence-kind"
+            value={kind}
+            onChange={(e) => {
+              const selected = e.target.value
+              if (
+                selected === "note" ||
+                selected === "call" ||
+                selected === "visit"
+              )
+                setKind(selected)
+              setPosition(undefined)
+            }}
+          >
+            <option value="note">Note</option>
+            <option value="call">Call log</option>
+            <option value="visit">Visit check-in</option>
+          </NativeSelect>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="evidence-language">Original language</Label>
+          <NativeSelect
+            id="evidence-language"
+            name="language"
+            value={language}
+            onChange={(event) => setLanguage(event.target.value)}
+          >
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="mr">मराठी</option>
+            <option value="other">Other</option>
+          </NativeSelect>
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="evidence-words">Original words or activity notes</Label>
+        <Textarea
+          id="evidence-words"
           name="words"
           value={words}
           onChange={(event) => setWords(event.target.value)}
           required
           maxLength={2000}
           rows={5}
+          placeholder="Record the borrower's actual statement, promised date, or visit summary…"
         />
-      </label>
+      </div>
+
       {workspaceMode() === "local" ? (
         <VoiceDraft
           caseId={lease.case_id}
@@ -378,27 +512,33 @@ function EvidenceForm({
           onApply={setWords}
         />
       ) : (
-        <p>
+        <p className="rounded-md bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
           Hosted demo uses typed multilingual notes. Review the original words
           before submitting.
         </p>
       )}
+
       {kind === "visit" && (
-        <>
-          <label className="inline-check">
+        <div className="space-y-3 rounded-lg border border-border bg-secondary/30 p-3.5">
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm text-foreground">
             <input
               type="checkbox"
+              className="mt-1 size-4 rounded border-input accent-primary"
               checked={consent}
               onChange={(event) => {
                 setConsent(event.target.checked)
                 if (!event.target.checked) setPosition(undefined)
               }}
             />
-            Permission recorded to capture coarse device location
+            <span>
+              Permission recorded to capture coarse device location
+            </span>
           </label>
-          <button
+          <Button
             type="button"
+            variant="outline"
             disabled={!consent || busy}
+            className="min-h-10 w-full sm:w-auto"
             onClick={() => {
               if (!navigator.geolocation) {
                 setError("Location is unavailable. You can save without it.")
@@ -432,21 +572,32 @@ function EvidenceForm({
               )
             }}
           >
+            <MapPin className="mr-1.5 size-4" aria-hidden="true" />
             Capture coarse location
-          </button>
+          </Button>
           {position && (
-            <p role="status">
+            <p
+              role="status"
+              className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-900"
+            >
               Coarse device position captured · reported accuracy{" "}
               {position.accuracy} m
             </p>
           )}
-        </>
+        </div>
       )}
-      <button disabled={busy || Date.parse(lease.expires_at) <= Date.now()}>
+
+      <Button
+        type="submit"
+        size="lg"
+        disabled={busy || Date.parse(lease.expires_at) <= Date.now()}
+        className="min-h-11 w-full sm:w-auto"
+      >
         Save field draft
-      </button>
-      {feedback && <p role="status">{feedback}</p>}
-      {error && <p role="alert">{error}</p>}
+      </Button>
+
+      <StatusNotice message={feedback} variant="info" />
+      <StatusNotice message={error} variant="error" />
     </form>
   )
 }
@@ -456,12 +607,13 @@ export function SyncWorkspace({ member }: { member: Membership }) {
   const [error, setError] = useState("")
   const [caseId, setCase] = useState("")
   const [busy, setBusy] = useState(false)
+
   useEffect(() => {
     let live = true
     function reload() {
       void fieldData(member).then(
-        (data) => {
-          if (live) setData(data)
+        (next) => {
+          if (live) setData(next)
         },
         (failure) => {
           if (live) setError(errorText(failure))
@@ -475,87 +627,172 @@ export function SyncWorkspace({ member }: { member: Membership }) {
       window.removeEventListener(fieldChange, reload)
     }
   }, [member])
+
   const selected = data?.cases.find((item) => item.lease.case_id === caseId)
+  const online = navigator.onLine
+
   return (
-    <>
-      <h1>Field sync</h1>
-      <p>
-        {navigator.onLine ? "Connected" : "Offline"} · drafts require current
-        authorization during sync.
-      </p>
-      {error && <p role="alert">{error}</p>}
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-navy">
+            Field sync
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            AES-GCM encrypted local drafts synchronize once when reconnected
+            under active server scope.
+          </p>
+        </div>
+        <StatusPill tone={online ? "success" : "warning"}>
+          {online ? (
+            <Wifi className="size-3.5" aria-hidden="true" />
+          ) : (
+            <WifiOff className="size-3.5" aria-hidden="true" />
+          )}
+          {online ? "Connected" : "Offline"}
+        </StatusPill>
+      </div>
+
+      <StatusNotice message={error} variant="error" />
+
       {!data ? (
-        <p role="status">Loading saved work…</p>
+        <p role="status" className="text-sm text-muted-foreground">
+          Loading saved work…
+        </p>
       ) : (
-        <>
-          {data.cases.length ? (
-            <label>
-              Saved case
-              <select
-                value={caseId}
-                onChange={(event) => setCase(event.target.value)}
-              >
-                <option value="">Choose saved case</option>
-                {data.cases.map((item) => (
-                  <option key={item.lease.case_id} value={item.lease.case_id}>
-                    {item.lease.case_id} · {item.dpd} days overdue
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <p>Open an assigned case online to prepare field capture.</p>
-          )}
-          {selected && (
-            <EvidenceForm
-              key={selected.lease.id}
-              member={member}
-              lease={selected.lease}
-            />
-          )}
-          <h2>Drafts</h2>
-          {data.drafts.length ? (
-            <ul>
-              {data.drafts.map((item) => (
-                <li key={item.action.p_operation}>
-                  {item.action.p_kind} · {item.action.p_case} ·{" "}
-                  {label(item.outcome)}{" "}
-                  <button
-                    onClick={() =>
-                      void discardDraft(member, item.action.p_operation).catch(
-                        (e) => setError(errorText(e)),
-                      )
-                    }
+        <div className="space-y-6">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base font-semibold">
+                Prepared Offline Cases ({data.cases.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {data.cases.length ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="sync-saved-case">Saved case</Label>
+                  <NativeSelect
+                    id="sync-saved-case"
+                    value={caseId}
+                    onChange={(event) => setCase(event.target.value)}
                   >
-                    Remove draft
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No retained drafts.</p>
-          )}
-          {data.drafts.some((item) => item.outcome === "pending") && (
-            <button
-              disabled={!navigator.onLine || busy}
-              onClick={async () => {
-                setBusy(true)
-                setError("")
-                try {
-                  await replayField(member)
-                } catch (e) {
-                  setError(errorText(e))
-                } finally {
-                  setBusy(false)
-                }
-              }}
-            >
-              Sync now
-            </button>
-          )}
-        </>
+                    <option value="">Choose saved case</option>
+                    {data.cases.map((item) => (
+                      <option
+                        key={item.lease.case_id}
+                        value={item.lease.case_id}
+                      >
+                        {formatShortRef(item.lease.case_id)} · {item.dpd} days
+                        overdue
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+              ) : (
+                <EmptyState
+                  title="No prepared offline cases"
+                  description="Open an assigned case online to prepare field capture."
+                />
+              )}
+
+              {selected && (
+                <div className="border-t border-border pt-4">
+                  <EvidenceForm
+                    key={selected.lease.id}
+                    member={member}
+                    lease={selected.lease}
+                  />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
+              <CardTitle className="text-base font-semibold">
+                Drafts ({data.drafts.length})
+              </CardTitle>
+              {data.drafts.some((item) => item.outcome === "pending") && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!online || busy}
+                  onClick={async () => {
+                    setBusy(true)
+                    setError("")
+                    try {
+                      await replayField(member)
+                    } catch (e) {
+                      setError(errorText(e))
+                    } finally {
+                      setBusy(false)
+                    }
+                  }}
+                >
+                  <RefreshCw
+                    className={`mr-1.5 size-3.5 ${busy ? "animate-spin" : ""}`}
+                    aria-hidden="true"
+                  />
+                  Sync now
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent>
+              {data.drafts.length ? (
+                <ul className="space-y-2.5">
+                  {data.drafts.map((item) => (
+                    <li
+                      key={item.action.p_operation}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-secondary/20 p-3 text-sm"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusPill tone="info">
+                          {item.action.p_kind}
+                        </StatusPill>
+                        <RefChip
+                          id={item.action.p_case}
+                          prefix="CASE"
+                          showCopy={false}
+                        />
+                        <StatusPill
+                          tone={
+                            item.outcome === "accepted"
+                              ? "success"
+                              : item.outcome === "pending"
+                                ? "warning"
+                                : "danger"
+                          }
+                        >
+                          {label(item.outcome)}
+                        </StatusPill>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          void discardDraft(
+                            member,
+                            item.action.p_operation,
+                          ).catch((e) => setError(errorText(e)))
+                        }
+                      >
+                        <Trash2 className="mr-1 size-3.5" aria-hidden="true" />
+                        Remove draft
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  No retained drafts.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       )}
-    </>
+    </div>
   )
 }
 
@@ -573,6 +810,7 @@ export function BorrowerRequests({
   const [feedback, setFeedback] = useState("")
   const [error, setError] = useState("")
   const operation = useRef<{ signature: string; id: string }>(undefined)
+
   async function submit(
     event: FormEvent<HTMLFormElement>,
     kind: "promise" | "dispute",
@@ -584,16 +822,26 @@ export function BorrowerRequests({
     setBusy(true)
     setFeedback("")
     setError("")
-    const body =
-      kind === "promise"
-        ? {
-            amount_minor: String(values.get("amount")),
-            due_on: String(values.get("due")),
-          }
-        : {
-            category: String(values.get("category")),
-            summary: String(values.get("summary")),
-          }
+
+    let body: { amount_minor: string; due_on: string } | { category: string; summary: string }
+    if (kind === "promise") {
+      const minorStr = paiseStringFromRupees(String(values.get("amount") ?? ""))
+      if (!minorStr) {
+        setError("Enter a valid INR promise amount (e.g. 60.00).")
+        setBusy(false)
+        return
+      }
+      body = {
+        amount_minor: minorStr,
+        due_on: String(values.get("due")),
+      }
+    } else {
+      body = {
+        category: String(values.get("category")),
+        summary: String(values.get("summary")),
+      }
+    }
+
     const signature = JSON.stringify([kind, body])
     const id =
       operation.current?.signature === signature
@@ -623,125 +871,240 @@ export function BorrowerRequests({
       setBusy(false)
     }
   }
+
   const base = `/${member.role}/cases/${caseId}`
+
   return (
-    <section>
-      <h2>
-        {mode === "promise"
-          ? "Repayment promises"
-          : mode === "dispute"
-            ? "Disputes"
-            : "Promises and disputes"}
-      </h2>
-      {feedback && <p role="status">{feedback}</p>}
-      {error && <p role="alert">{error}</p>}
-      {!mode && (
-        <nav>
-          <Link to={base + "/promises"}>Repayment promises</Link>
-          <Link to={base + "/disputes"}>Disputes</Link>
-        </nav>
-      )}
-      {mode === "promise" && (
-        <form onSubmit={(event) => void submit(event, "promise")}>
-          <label>
-            Amount in paise
-            <input
-              name="amount"
-              type="text"
-              inputMode="numeric"
-              pattern="[1-9][0-9]{0,14}"
-              required
-            />
-          </label>
-          <label>
-            Promised payment date
-            <input name="due" type="date" required />
-          </label>
-          <button disabled={busy}>Record repayment promise</button>
-        </form>
-      )}
-      {mode === "dispute" && (
-        <form onSubmit={(event) => void submit(event, "dispute")}>
-          <label>
-            Dispute category
-            <select name="category">
-              <option value="balance">Balance</option>
-              <option value="identity">Account ownership</option>
-              <option value="servicing">Servicing</option>
-              <option value="other">Other</option>
-            </select>
-          </label>
-          <label>
-            Describe the issue
-            <textarea name="summary" required maxLength={2000} rows={4} />
-          </label>
-          <button disabled={busy}>Submit dispute</button>
-        </form>
-      )}
-      {mode !== "dispute" && (
-        <Load
-          key={"promise" + revision}
-          fetchData={async () => {
-            const { data, error } = await workspaceClient()
-              .from("promises")
-              .select("id,due_on,timezone,amount_minor,state")
-              .eq("case_id", caseId)
-              .order("created_at", { ascending: false })
-              .limit(20)
-            if (error) throw error
-            return data
-          }}
-        >
-          {(items) =>
-            items.length ? (
-              <ul>
-                {items.map((item) => (
-                  <li key={item.id}>
-                    {Number(item.amount_minor) / 100} INR · due {item.due_on} (
-                    {item.timezone}) · {label(item.state)}
-                  </li>
-                ))}
-              </ul>
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 text-base font-semibold">
+            {mode === "dispute" ? (
+              <FileWarning className="size-4 text-primary" aria-hidden="true" />
             ) : (
-              <p>No repayment promises.</p>
-            )
-          }
-        </Load>
-      )}
-      {mode !== "promise" && (
-        <Load
-          key={"dispute" + revision}
-          fetchData={async () => {
-            const { data, error } = await workspaceClient()
-              .from("disputes")
-              .select("id,category,summary,state,resolution")
-              .eq("case_id", caseId)
-              .order("opened_at", { ascending: false })
-              .limit(20)
-            if (error) throw error
-            return data
-          }}
-        >
-          {(items) =>
-            items.length ? (
-              <ul>
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <strong>
-                      {label(item.category)} · {label(item.state)}
-                    </strong>
-                    <p>{item.summary}</p>
-                    {item.resolution && <p>{label(item.resolution)}</p>}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>No disputes recorded.</p>
-            )
-          }
-        </Load>
-      )}
-    </section>
+              <CalendarClock
+                className="size-4 text-primary"
+                aria-hidden="true"
+              />
+            )}
+            <span>
+              {mode === "promise"
+                ? "Repayment promises"
+                : mode === "dispute"
+                  ? "Disputes"
+                  : "Promises and disputes"}
+            </span>
+          </CardTitle>
+          {!mode && (
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" variant="outline">
+                <Link to={base + "/promises"}>Repayment promises</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to={base + "/disputes"}>Disputes</Link>
+              </Button>
+            </div>
+          )}
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        <StatusNotice message={feedback} variant="info" />
+        <StatusNotice message={error} variant="error" />
+
+        {mode === "promise" && (
+          <form
+            onSubmit={(event) => void submit(event, "promise")}
+            className="space-y-3 rounded-lg border border-border bg-secondary/30 p-4"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="promise-amount-inr">
+                  Promised amount (INR ₹)
+                </Label>
+                <CurrencyInput
+                  key={revision}
+                  id="promise-amount-inr"
+                  name="amount"
+                  minMinor={1}
+                  required
+                  disabled={busy}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="promise-due-date">Promised payment date</Label>
+                <Input
+                  id="promise-due-date"
+                  name="due"
+                  type="date"
+                  required
+                  disabled={busy}
+                />
+              </div>
+            </div>
+            <Button
+              type="submit"
+              disabled={busy}
+              className="min-h-10 w-full sm:w-auto"
+            >
+              Record repayment promise
+            </Button>
+          </form>
+        )}
+
+        {mode === "dispute" && (
+          <form
+            onSubmit={(event) => void submit(event, "dispute")}
+            className="space-y-3 rounded-lg border border-border bg-secondary/30 p-4"
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="dispute-category">Dispute category</Label>
+              <NativeSelect id="dispute-category" name="category">
+                <option value="balance">Balance</option>
+                <option value="identity">Account ownership</option>
+                <option value="servicing">Servicing</option>
+                <option value="other">Other</option>
+              </NativeSelect>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="dispute-summary">Describe the issue</Label>
+              <Textarea
+                id="dispute-summary"
+                name="summary"
+                required
+                maxLength={2000}
+                rows={4}
+                placeholder="Explain the discrepancy or servicing concern…"
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={busy}
+              className="min-h-10 w-full sm:w-auto"
+            >
+              Submit dispute
+            </Button>
+          </form>
+        )}
+
+        {mode !== "dispute" && (
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase">
+              Promise History
+            </h3>
+            <Load
+              key={"promise" + revision}
+              fetchData={async () => {
+                const { data, error } = await workspaceClient()
+                  .from("promises")
+                  .select("id,due_on,timezone,amount_minor,state")
+                  .eq("case_id", caseId)
+                  .order("created_at", { ascending: false })
+                  .limit(20)
+                if (error) throw error
+                return data
+              }}
+            >
+              {(items) =>
+                items.length ? (
+                  <ul className="space-y-2">
+                    {items.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-card p-3 text-sm"
+                      >
+                        <div>
+                          <span className="font-semibold text-navy tabular-nums">
+                            {formatINR(item.amount_minor)}
+                          </span>
+                          <span className="ml-2 text-xs text-muted-foreground">
+                            due {item.due_on} ({item.timezone})
+                          </span>
+                        </div>
+                        <StatusPill
+                          tone={
+                            item.state === "fulfilled"
+                              ? "success"
+                              : item.state === "broken"
+                                ? "danger"
+                                : "info"
+                          }
+                        >
+                          {label(item.state)}
+                        </StatusPill>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    No repayment promises.
+                  </p>
+                )
+              }
+            </Load>
+          </div>
+        )}
+
+        {mode !== "promise" && (
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase">
+              Disputes
+            </h3>
+            <Load
+              key={"dispute" + revision}
+              fetchData={async () => {
+                const { data, error } = await workspaceClient()
+                  .from("disputes")
+                  .select("id,category,summary,state,resolution")
+                  .eq("case_id", caseId)
+                  .order("opened_at", { ascending: false })
+                  .limit(20)
+                if (error) throw error
+                return data
+              }}
+            >
+              {(items) =>
+                items.length ? (
+                  <ul className="space-y-2">
+                    {items.map((item) => (
+                      <li
+                        key={item.id}
+                        className="space-y-1.5 rounded-md border border-border bg-card p-3 text-sm"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <strong className="text-xs font-semibold text-navy">
+                            {item.category} · {label(item.state)}
+                          </strong>
+                          <StatusPill
+                            tone={
+                              item.state === "resolved" ? "success" : "warning"
+                            }
+                          >
+                            {formatLabel(item.state)}
+                          </StatusPill>
+                        </div>
+                        <p className="text-sm text-foreground">
+                          {item.summary}
+                        </p>
+                        {item.resolution && (
+                          <p className="text-xs font-medium text-emerald-800">
+                            Resolution: {formatLabel(item.resolution)}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    No disputes recorded.
+                  </p>
+                )
+              }
+            </Load>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 
@@ -750,11 +1113,46 @@ export function ReviewQueue({ member }: { member: Membership }) {
   const [feedback, setFeedback] = useState("")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [filter, setFilter] = useState<
+    "all" | "dispute" | "broken_promise" | "other"
+  >("all")
+
   return (
-    <>
-      <h1>Review queue</h1>
-      {feedback && <p role="status">{feedback}</p>}
-      {error && <p role="alert">{error}</p>}
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-navy">
+          Review queue
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Triage escalated broken promises, borrower disputes, and allocation or
+          reconciliation exceptions.
+        </p>
+      </div>
+
+      <StatusNotice message={feedback} variant="info" />
+      <StatusNotice message={error} variant="error" />
+
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ["all", "All Open Items"],
+            ["dispute", "Disputes"],
+            ["broken_promise", "Broken Promises"],
+            ["other", "Other Holds"],
+          ] as const
+        ).map(([k, txt]) => (
+          <Button
+            key={k}
+            type="button"
+            size="sm"
+            variant={filter === k ? "default" : "outline"}
+            onClick={() => setFilter(k)}
+          >
+            {txt}
+          </Button>
+        ))}
+      </div>
+
       <Load
         key={revision}
         fetchData={async () => {
@@ -771,81 +1169,155 @@ export function ReviewQueue({ member }: { member: Membership }) {
           return data
         }}
       >
-        {(items) =>
-          items.length ? (
-            <ol>
-              {items.map((item) => (
+        {(items) => {
+          const refs = buildReadableRefs(
+            items.map((i) => i.case_id),
+            "CASE",
+          )
+          const filtered = items.filter((item) => {
+            if (filter === "all") return true
+            if (filter === "dispute") return Boolean(item.dispute_id)
+            if (filter === "broken_promise")
+              return item.reason === "broken_promise"
+            return !item.dispute_id && item.reason !== "broken_promise"
+          })
+
+          return filtered.length ? (
+            <ol className="space-y-3">
+              {filtered.map((item) => (
                 <li key={item.id}>
-                  <strong>{label(item.reason)}</strong> ·{" "}
-                  <Link to={`/${member.role}/cases/${item.case_id}`}>
-                    Case {item.case_id}
-                  </Link>
-                  {item.disputes && (
-                    <p>
-                      {label(item.disputes.category)} · {item.disputes.summary}
-                    </p>
-                  )}
-                  {item.promises && (
-                    <p>
-                      Promise of {Number(item.promises.amount_minor) / 100} INR
-                      due {item.promises.due_on}
-                    </p>
-                  )}
-                  {item.dispute_id &&
-                    (member.role === "l1" || item.owner_id === member.id) && (
-                      <form
-                        onSubmit={async (event) => {
-                          event.preventDefault()
-                          const resolution = String(
-                            new FormData(event.currentTarget).get("resolution"),
-                          )
-                          setBusy(true)
-                          setFeedback("")
-                          setError("")
-                          try {
-                            const { data, error } = await workspaceClient().rpc(
-                              "resolve_dispute",
-                              {
-                                p_dispute: item.dispute_id!,
-                                p_resolution: resolution,
-                              },
-                            )
-                            if (error) throw error
-                            const result = outcome(data)
-                            if (result !== "resolved")
-                              throw Error(label(result))
-                            setFeedback("Dispute resolved.")
-                            refresh((n) => n + 1)
-                          } catch (e) {
-                            setError(errorText(e))
-                          } finally {
-                            setBusy(false)
-                          }
-                        }}
-                      >
-                        <label>
-                          Resolution
-                          <select name="resolution">
-                            <option value="source_reviewed">
-                              Source reviewed
-                            </option>
-                            <option value="corrected_externally">
-                              Corrected externally
-                            </option>
-                            <option value="duplicate">Duplicate</option>
-                          </select>
-                        </label>
-                        <button disabled={busy}>Resolve dispute</button>
-                      </form>
-                    )}
+                  <Card>
+                    <CardContent className="space-y-3 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusPill
+                            tone={
+                              item.dispute_id
+                                ? "warning"
+                                : item.reason === "broken_promise"
+                                  ? "danger"
+                                  : "info"
+                            }
+                          >
+                            <ShieldAlert
+                              className="size-3"
+                              aria-hidden="true"
+                            />
+                            {formatLabel(item.reason)}
+                          </StatusPill>
+                          <Link
+                            to={`/${member.role}/cases/${item.case_id}`}
+                            className="hover:underline"
+                          >
+                            <RefChip
+                              id={item.case_id}
+                              label={refs.get(item.case_id)}
+                            />
+                          </Link>
+                        </div>
+                        <Button asChild size="sm" variant="ghost">
+                          <Link to={`/${member.role}/cases/${item.case_id}`}>
+                            Inspect case
+                          </Link>
+                        </Button>
+                      </div>
+
+                      {item.disputes && (
+                        <div className="rounded-md bg-secondary/40 p-3 text-sm">
+                          <span className="font-semibold text-navy">
+                            {formatLabel(item.disputes.category)}:
+                          </span>{" "}
+                          {item.disputes.summary}
+                        </div>
+                      )}
+
+                      {item.promises && (
+                        <p className="text-sm text-foreground">
+                          Promise of{" "}
+                          <strong className="text-navy tabular-nums">
+                            {formatINR(item.promises.amount_minor)}
+                          </strong>{" "}
+                          was due on {item.promises.due_on}.
+                        </p>
+                      )}
+
+                      {item.dispute_id &&
+                        (member.role === "l1" ||
+                          item.owner_id === member.id) && (
+                          <form
+                            onSubmit={async (event) => {
+                              event.preventDefault()
+                              const resolution = String(
+                                new FormData(event.currentTarget).get(
+                                  "resolution",
+                                ),
+                              )
+                              setBusy(true)
+                              setFeedback("")
+                              setError("")
+                              try {
+                                const { data, error } =
+                                  await workspaceClient().rpc(
+                                    "resolve_dispute",
+                                    {
+                                      p_dispute: item.dispute_id!,
+                                      p_resolution: resolution,
+                                    },
+                                  )
+                                if (error) throw error
+                                const result = outcome(data)
+                                if (result !== "resolved")
+                                  throw Error(label(result))
+                                setFeedback("Dispute resolved.")
+                                refresh((n) => n + 1)
+                              } catch (e) {
+                                setError(errorText(e))
+                              } finally {
+                                setBusy(false)
+                              }
+                            }}
+                            className="flex flex-wrap items-end gap-3 border-t border-border pt-3"
+                          >
+                            <div className="w-56 space-y-1">
+                              <Label
+                                htmlFor={`res-${item.id}`}
+                                className="text-xs"
+                              >
+                                Resolution
+                              </Label>
+                              <NativeSelect
+                                id={`res-${item.id}`}
+                                name="resolution"
+                                className="h-9 text-xs"
+                              >
+                                <option value="source_reviewed">
+                                  Source reviewed
+                                </option>
+                                <option value="corrected_externally">
+                                  Corrected externally
+                                </option>
+                                <option value="duplicate">Duplicate</option>
+                              </NativeSelect>
+                            </div>
+                            <Button type="submit" size="sm" disabled={busy}>
+                              Resolve dispute
+                            </Button>
+                          </form>
+                        )}
+                    </CardContent>
+                  </Card>
                 </li>
               ))}
             </ol>
           ) : (
-            <p>No open review items.</p>
+            <EmptyState
+              icon={<ClipboardCheck className="size-5" />}
+              title="No open review items"
+              description="Broken promises, borrower disputes, and assignment exceptions will queue here automatically."
+            />
           )
-        }
+        }}
       </Load>
-    </>
+    </div>
   )
 }

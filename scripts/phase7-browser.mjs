@@ -1,3 +1,4 @@
+import { openWorkspaceLink, remainingEquals } from "./browser-ui.mjs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
@@ -14,7 +15,7 @@ async function signIn(browser, url, role) {
     .getByLabel("Email", { exact: true })
     .fill("cedar." + role + "@example.test")
   await page
-    .getByLabel("Password")
+    .getByLabel("Password", { exact: true })
     .fill(readFileSync(".env.demo.local", "utf8").trim())
   await page.getByRole("button", { name: "Sign in", exact: true }).click()
   await page.waitForURL(url + "/" + role)
@@ -44,7 +45,7 @@ export async function checkPhase7Browser(browser, url) {
     await borrower.page.goto(url + payPath)
     await executive.page.goto(url + "/executive/cases/" + target)
     await manager.page.goto(url + "/l2/cases/" + target)
-    await borrower.page.getByLabel("Payment amount in paise").fill("50000")
+    await borrower.page.getByLabel("Payment amount (INR ₹)").fill("500.00")
     await borrower.page
       .getByRole("button", { name: "Create simulation intent" })
       .click()
@@ -60,9 +61,9 @@ export async function checkPhase7Browser(browser, url) {
       signedSandboxEvent(JSON.stringify(sandboxBody(first))).outcome,
       "capture_posted",
     )
-    await borrower.page.getByText(/Remaining 750 INR/).waitFor()
-    await manager.page.getByText(/Remaining 750 INR/).waitFor()
-    await executive.page.getByText(/Remaining 750 INR/).waitFor()
+    await remainingEquals(borrower.page, 750).waitFor()
+    await remainingEquals(manager.page, 750).waitFor()
+    await remainingEquals(executive.page, 750).waitFor()
     await borrower.page.getByRole("link", { name: /Payment receipt/ }).click()
     await borrower.page
       .getByRole("heading", { name: "Payment receipt", exact: true })
@@ -71,7 +72,7 @@ export async function checkPhase7Browser(browser, url) {
       .getByText("Verified local simulation", { exact: true })
       .waitFor()
     await borrower.page.goto(url + payPath)
-    await borrower.page.getByLabel("Payment amount in paise").fill("75000")
+    await borrower.page.getByLabel("Payment amount (INR ₹)").fill("750.00")
     await borrower.page
       .getByRole("button", { name: "Create simulation intent" })
       .click()
@@ -86,16 +87,14 @@ export async function checkPhase7Browser(browser, url) {
       signedSandboxEvent(JSON.stringify(sandboxBody(newest))).outcome,
       "capture_posted",
     )
-    await executive.page.getByText(/paid · 75 DPD at last intake/).waitFor()
-    await borrower.page.getByText(/Remaining 0 INR/).waitFor()
-    await manager.page.getByLabel("Cost in paise").fill("9900")
+    await executive.page.getByText(/Paid · 75 DPD at last intake/i).waitFor()
+    await remainingEquals(borrower.page, 0).waitFor()
+    await manager.page.getByLabel("Cost amount (INR ₹)").fill("99.00")
     await manager.page
       .getByRole("button", { name: "Record simulation cost" })
       .click()
     await manager.page.getByText("Cost recorded in simulation.").waitFor()
-    await executive.page
-      .getByRole("link", { name: "Reports", exact: true })
-      .click()
+    await openWorkspaceLink(executive.page, "Reports")
     await executive.page
       .getByRole("heading", { name: "Collection and cost" })
       .waitFor()

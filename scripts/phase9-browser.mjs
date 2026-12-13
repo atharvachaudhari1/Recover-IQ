@@ -1,3 +1,4 @@
+import { draftRow, openWorkspaceLink, remainingEquals } from "./browser-ui.mjs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
@@ -20,7 +21,9 @@ async function signIn(browser, url, role, identity, fixture) {
   await page
     .getByLabel("Email", { exact: true })
     .fill("cedar." + identity + "@example.test")
-  await page.getByLabel("Password").fill(fixture.password(identity))
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill(fixture.password(identity))
   await page.getByRole("button", { name: "Sign in", exact: true }).click()
   await page.waitForURL(url + "/" + role)
   if (fixture.origin)
@@ -59,7 +62,7 @@ export async function checkPhase9Browser(
   try {
     manager = await signIn(browser, url, "l1", "l1", fixture)
     portal = await signIn(browser, url, "borrower", "borrower", fixture)
-    await manager.page.getByRole("link", { name: "Case intake" }).click()
+    await openWorkspaceLink(manager.page, "Case intake")
     await manager.page
       .getByLabel("Branch and portfolio")
       .selectOption({ label: "Branch 1 / Portfolio 1" })
@@ -190,7 +193,7 @@ export async function checkPhase9Browser(
       .getByRole("button", { name: "Prepare field capture" })
       .click()
     await agent.page.getByLabel("Original words or activity notes").waitFor()
-    await agent.page.getByRole("link", { name: "Field sync" }).click()
+    await openWorkspaceLink(agent.page, "Field sync")
     await agent.page.evaluate(() => navigator.serviceWorker.ready)
     await agent.page.waitForFunction(() => !!navigator.serviceWorker.controller)
     await agent.context.setOffline(true)
@@ -201,9 +204,9 @@ export async function checkPhase9Browser(
         .getByLabel("Original words or activity notes")
         .fill("Synthetic offline sync " + token)
       await agent.page.getByRole("button", { name: "Save field draft" }).click()
-      await agent.page.getByText(/note .* Pending sync/).waitFor()
+      await draftRow(agent.page, "note", "Pending sync").waitFor()
       await agent.context.setOffline(false)
-      await agent.page.getByText(/note .* Accepted by server/).waitFor()
+      await draftRow(agent.page, "note", "Accepted by server").waitFor()
       await agent.context.setOffline(true)
       await agent.page.reload()
       await agent.page.getByLabel("Saved case").selectOption(high)
@@ -212,7 +215,7 @@ export async function checkPhase9Browser(
       .getByLabel("Original words or activity notes")
       .fill("Synthetic draft after revocation " + token)
     await agent.page.getByRole("button", { name: "Save field draft" }).click()
-    await agent.page.getByText(/note .* Pending sync/).waitFor()
+    await draftRow(agent.page, "note", "Pending sync").waitFor()
     db(
       `update public.assignments set ended_at=clock_timestamp() where id='${assignment.id}';`,
     )
@@ -237,10 +240,10 @@ export async function checkPhase9Browser(
       .waitFor()
 
     await portal.page.goto(url + "/borrower/cases/" + high + "/pay")
-    const pay = async (minor, remaining) => {
+    const pay = async (rupees, remaining) => {
       await portal.page
-        .getByLabel("Payment amount in paise")
-        .fill(String(minor))
+        .getByLabel("Payment amount (INR ₹)")
+        .fill(rupees.toFixed(2))
       await portal.page
         .getByRole("button", { name: "Create simulation intent" })
         .click()
@@ -254,12 +257,10 @@ export async function checkPhase9Browser(
       assert.equal((await fixture.settle(pending)).outcome, "capture_posted")
       if (fixture.origin)
         assert.equal((await fixture.settle(pending)).outcome, "replay")
-      await portal.page
-        .getByText("Remaining " + remaining + " INR", { exact: false })
-        .waitFor()
+      await remainingEquals(portal.page, remaining).waitFor()
     }
-    await pay(100000, 1813)
-    await pay(181300, 0)
+    await pay(1000.0, 1813)
+    await pay(1813.0, 0)
     await portal.page
       .getByRole("link", { name: /Payment receipt/ })
       .first()
@@ -285,9 +286,7 @@ export async function checkPhase9Browser(
       ),
     )
 
-    await manager.page
-      .getByRole("link", { name: "Strategies", exact: true })
-      .click()
+    await openWorkspaceLink(manager.page, "Strategies")
     await manager.page
       .getByLabel("Branch and portfolio")
       .selectOption({ label: "Branch 1 / Portfolio 1" })

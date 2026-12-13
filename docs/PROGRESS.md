@@ -1,5 +1,15 @@
 # Recover-IQ progress
 
+## Phase 11 corporate UI
+
+The redesign resumes Phase 10B at `def4af5` on `phase-11/corporate-ui`. The preserved design uses the Navy and Trust Blue palette, Geist typography, shadcn/ui controls and responsive role navigation. The release covers the public and sign-in screens, all five role portals, tabbed case workspaces and focused case tasks, portfolio comparison, branch assignments and GPS verification, governance, reporting, and printable simulated receipts. [Route checklist and evidence](PHASE_11_REPORT.md)
+
+The existing loopback demo already contained prior synthetic test activity. An initial allocation run there failed its eligibility assumptions. The disposable scratch install replayed all 20 migrations and passed all 81 Phase 4–9 integration checks with a fresh Cedar and Lotus seed. Schema lint found no errors in `public` or `riq_private`. Three Phase 11 checks passed for exact INR conversion, shortened reference collisions and unknown policy settings.
+
+The browser route sweep covers all five memberships at 320, 390, 768, 1024 and 1440 px, with axe checks at 390 and 1440 px. The local verification exercises permission errors, loading, empty and retry states, keyboard tabs and navigation, and the offline shell. The BEFORE images remain in the Antigravity evidence folder, alongside the Phase 11 AFTER captures and print proof. Manual screen-reader testing, physical-device GPS and optional model-backed speech were outside the local run.
+
+The workspace JavaScript bundle is approximately 1.05 MB minified and 290 kB gzip. The build reports one oversized workspace chunk. This is a bundle measurement from local builds. It does not establish runtime performance in the field.
+
 ## Phase 10B public frontend
 
 The [public HTTPS demo](https://recover-iq-tau.vercel.app) runs on Vercel Hobby from the verified `phase-10/cloud-deployment` commit `293c93d9cbfa99cb9133a992fb616099e6eedb4d`. Vercel passed the clean install and production build with Node.js 26 and published the Vite application and PWA assets. Supabase Auth now uses the production origin and its exact sign-in redirect. Public signup remains disabled.

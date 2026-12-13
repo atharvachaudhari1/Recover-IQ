@@ -2,6 +2,8 @@
 
 Recover-IQ is an AI-powered debt collection prototype for banks and NBFCs, started for Quasar 5.0. The workspace supports canonical intake, explainable recovery scoring, agent allocation, policy-gated outreach, encrypted field drafts, borrower requests, signed settlement, scoped reporting and a reproducible strategy simulator. See the [demo walkthrough](docs/DEMO_RUNBOOK.md) and [Phase 9 audit](docs/FINAL_REQUIREMENT_AUDIT.md).
 
+The [Phase 11 implementation report](docs/PHASE_11_REPORT.md) lists the redesigned routes, local preview commands and verification evidence.
+
 ## Local development
 
 Use Node.js 22.12+ in the 22.x series or Node.js 24+, with npm.

@@ -1,3 +1,4 @@
+import { openWorkspaceLink } from "./browser-ui.mjs"
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
@@ -14,7 +15,7 @@ async function signIn(browser, url, role) {
     .getByLabel("Email", { exact: true })
     .fill("cedar." + role + "@example.test")
   await page
-    .getByLabel("Password")
+    .getByLabel("Password", { exact: true })
     .fill(readFileSync(".env.demo.local", "utf8").trim())
   await page.getByRole("button", { name: "Sign in", exact: true }).click()
   await page.waitForURL(url + "/" + role)
@@ -41,9 +42,7 @@ export async function checkPhase8Browser(browser, url) {
     manager = await signIn(browser, url, "l1")
     l2 = await signIn(browser, url, "l2")
     borrower = await signIn(browser, url, "borrower")
-    await manager.page
-      .getByRole("link", { name: "Strategies", exact: true })
-      .click()
+    await openWorkspaceLink(manager.page, "Strategies")
     await manager.page
       .getByRole("heading", { name: "Recovery Digital Twin" })
       .waitFor()
@@ -55,15 +54,13 @@ export async function checkPhase8Browser(browser, url) {
       .click()
     await manager.page.getByText("Strategy comparison saved.").waitFor()
     await manager.page
-      .getByRole("heading", { name: "digital first", exact: true })
+      .getByRole("heading", { name: "Digital-First Strategy", exact: true })
       .waitFor()
     await manager.page
       .getByRole("button", { name: "Replay frozen simulation" })
       .click()
     await manager.page.getByText("Frozen simulation reproduced.").waitFor()
-    await manager.page
-      .getByRole("link", { name: "Policy learning", exact: true })
-      .click()
+    await openWorkspaceLink(manager.page, "Policy learning")
     await manager.page
       .getByLabel("Branch and portfolio")
       .selectOption({ label: "Branch 1 / Portfolio 1" })
@@ -86,26 +83,24 @@ export async function checkPhase8Browser(browser, url) {
     await borrower.page
       .getByText("Support request sent for human review.")
       .waitFor()
-    await l2.page
-      .getByRole("link", { name: "Support reviews", exact: true })
-      .click()
+    await openWorkspaceLink(l2.page, "Support reviews")
     await l2.page
       .locator("li")
       .filter({ hasText: marker })
       .getByRole("button", { name: "Approve support" })
       .click()
     await l2.page.getByText("Support · approved", { exact: true }).waitFor()
-    await borrower.page.getByText(/request date discussion/).waitFor()
-    await l2.page
-      .getByRole("link", { name: "Regional mood", exact: true })
-      .click()
+    await borrower.page
+      .getByText(/schedule repayment date discussion/i)
+      .waitFor()
+    await openWorkspaceLink(l2.page, "Regional mood")
     await l2.page
       .getByRole("heading", { name: "Regional repayment mood", exact: true })
       .waitFor()
     await borrower.page.goto(url + "/l1/strategies")
     await borrower.page
       .getByRole("alert")
-      .filter({ hasText: "Page unavailable" })
+      .filter({ hasText: "Page unavailable for this membership." })
       .waitFor()
     if (process.env.RECOVER_IQ_VOICE_FIXTURES) {
       agent = await signIn(browser, url, "agent")

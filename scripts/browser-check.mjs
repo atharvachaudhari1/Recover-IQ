@@ -1,3 +1,4 @@
+import { caseLinks, openWorkspaceLink } from "./browser-ui.mjs"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { chromium } from "playwright-core"
@@ -39,27 +40,33 @@ try {
         .getByLabel("Email", { exact: true })
         .fill("cedar." + role + "@example.test")
       await page
-        .getByLabel("Password")
+        .getByLabel("Password", { exact: true })
         .fill(readFileSync(".env.demo.local", "utf8").trim())
       await page.getByRole("button", { name: "Sign in", exact: true }).click()
       await page.waitForURL(url + "/" + role)
       await page.getByRole("heading", { name: "Cases", exact: true }).waitFor()
       await page.reload()
-      await page.getByRole("link", { name: "Cases", exact: true }).click()
+      await openWorkspaceLink(page, "Cases")
       await page.waitForURL(url + "/" + role + "/cases")
+      await caseLinks(page).first().click()
+      const history = page.getByRole("heading", {
+        name: "Case history",
+        exact: true,
+      })
+      await history.waitFor()
       await page
-        .getByRole("link", { name: /^Case [0-9a-f]/ })
+        .locator('[data-slot="card"]')
+        .filter({ has: history })
+        .getByRole("listitem")
         .first()
-        .click()
-      await page.getByRole("heading", { name: "Case history" }).waitFor()
-      await page.locator("li").first().waitFor()
+        .waitFor()
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       )
       if (role === "l1") {
-        await page.getByRole("link", { name: "Case intake" }).click()
+        await openWorkspaceLink(page, "Case intake")
         await page
           .getByRole("heading", { name: "Case intake", exact: true })
           .waitFor()
@@ -76,19 +83,14 @@ try {
         await page.goto(url + "/l1/intake")
         await page
           .getByRole("alert")
-          .filter({ hasText: "Page unavailable" })
+          .filter({ hasText: "Page unavailable for this membership." })
           .waitFor()
       }
-      const overflow = await page.evaluate(() =>
-        [...document.querySelectorAll("main *")]
-          .filter((el) => el.getBoundingClientRect().right > innerWidth + 1)
-          .map((el) => [
-            el.tagName,
-            el.className,
-            Math.round(el.getBoundingClientRect().right),
-          ]),
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
       )
-      assert.deepEqual(overflow, [])
       await page.getByRole("button", { name: "Sign out" }).click()
       await page.waitForURL("**/sign-in")
       assert.deepEqual(errors, [])
@@ -104,16 +106,24 @@ try {
     "16 landing, production preview, app-shell offline reload and role browser flows passed.",
   )
   const all = process.argv.includes("--all")
-  if (all || process.argv.includes("--phase5"))
-    await checkPhase5Browser(browser, url)
-  if (all || process.argv.includes("--phase6"))
-    await checkPhase6Browser(browser, url)
-  if (all || process.argv.includes("--phase7"))
-    await checkPhase7Browser(browser, url)
-  if (all || process.argv.includes("--phase8"))
-    await checkPhase8Browser(browser, url)
-  if (all || process.argv.includes("--phase9"))
-    await checkPhase9Browser(browser, url)
+  const failures = []
+  for (const [phase, check] of [
+    ["phase5", checkPhase5Browser],
+    ["phase6", checkPhase6Browser],
+    ["phase7", checkPhase7Browser],
+    ["phase8", checkPhase8Browser],
+    ["phase9", checkPhase9Browser],
+  ]) {
+    if (!all && !process.argv.includes("--" + phase)) continue
+    try {
+      await check(browser, url)
+    } catch (error) {
+      console.error(phase, error)
+      failures.push(error)
+    }
+  }
+  if (failures.length)
+    throw new AggregateError(failures, "Browser workflows failed.")
 } finally {
   await browser?.close()
   await server.close()

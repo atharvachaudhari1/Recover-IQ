@@ -6,6 +6,8 @@ The synchronized Phase 11 tree reached GitHub as `164df627f2fa64a364abb686a5e4db
 
 TypeScript, the hosted build, the three Phase 11 regression assertions and the read-only live baseline smoke passed. The smoke used existing synthetic identities for all five roles and exercised the PWA, authorization, payment simulation and Firewall availability without submitting actions.
 
+GitHub push `6df494e03a080bf2ba4316de96d60cf47d1930cf` created Production deployment `dpl_2bz61e1Eooz2jSTm6AawyS7ufwFy`. Vercel recorded Git source type GitHub, branch `phase-11/corporate-ui`, and READY at 20:38:55 IST on 2026-12-13. Build logs confirmed `npm ci`, the hosted Vite mode and PWA output. The permanent alias pointed at this deployment. A fresh read-only smoke run on that alias passed desktop and mobile sign-in for all five roles, Supabase Cloud requests, protected routes, direct navigation and refresh, payment and Firewall availability, and offline app-shell reload. The existing Hobby plan, production variable scopes and Supabase schema were preserved. [Vercel deployment record](https://vercel.com/bharat7/recover-iq/2bz61e1Eooz2jSTm6AawyS7ufwFy)
+
 ## Phase 11 corporate UI
 
 The redesign resumes Phase 10B at `def4af5` on `phase-11/corporate-ui`. The preserved design uses the Navy and Trust Blue palette, Geist typography, shadcn/ui controls and responsive role navigation. The release covers the public and sign-in screens, all five role portals, tabbed case workspaces and focused case tasks, portfolio comparison, branch assignments and GPS verification, governance, reporting, and printable simulated receipts. [Route checklist and evidence](PHASE_11_REPORT.md)

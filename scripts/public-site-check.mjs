@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { chromium } from "playwright-core"
+import { caseLinks, openWorkspaceLink } from "./browser-ui.mjs"
 
 export function vercelOrigin(value) {
   const url = new URL(value)
@@ -106,17 +107,19 @@ export async function checkPublicSite(browser, origin, demo) {
       })
       await page.goto(origin + "/" + role + "/cases")
       await page.waitForURL(origin + "/sign-in")
+      await page.getByRole("heading", { name: "Sign in", exact: true }).waitFor()
       await page
         .getByLabel("Email", { exact: true })
         .fill("cedar." + role + "@example.test")
-      await page.getByLabel("Password").fill(demo.password("cedar", role))
+      await page.getByLabel("Password", { exact: true }).fill(demo.password("cedar", role))
       await page.getByRole("button", { name: "Sign in", exact: true }).click()
       await page.waitForURL(origin + "/" + role)
       await page.getByRole("heading", { name: "Cases", exact: true }).waitFor()
-      await page
-        .getByRole("link", { name: /^Case [0-9a-f]/ })
-        .first()
-        .click()
+      if (role === "borrower") {
+        await page.getByRole("link", { name: "View & Pay", exact: true }).first().click()
+      } else {
+        await caseLinks(page).first().click()
+      }
       await page
         .getByRole("heading", { name: "Case history", exact: true })
         .waitFor()
@@ -124,22 +127,24 @@ export async function checkPublicSite(browser, origin, demo) {
       await page
         .getByRole("heading", { name: "Case history", exact: true })
         .waitFor()
+      if (role === "l1" || role === "l2" || role === "agent") {
+        await page.getByRole("heading", { name: "Compliance Firewall", exact: true }).waitFor()
+        await page.getByRole("button", { name: "Evaluate repayment reminder", exact: true }).waitFor()
+      }
       if (role === "executive" || role === "l1" || role === "l2") {
-        await page.getByRole("link", { name: "Reports", exact: true }).click()
+        await openWorkspaceLink(page, "Reports")
         await page
           .getByRole("heading", { name: "Collection and cost", exact: true })
           .waitFor()
       } else if (role === "agent") {
-        await page
-          .getByRole("link", { name: "Field sync", exact: true })
-          .click()
+        await openWorkspaceLink(page, "Field sync")
         await page
           .getByRole("heading", { name: "Field sync", exact: true })
           .waitFor()
       } else {
-        await page
-          .getByRole("heading", { name: "Payments and receipts", exact: true })
-          .waitFor()
+        await page.getByRole("link", { name: "Open payment simulator", exact: true }).click()
+        await page.getByText("Hosted payment simulation — synthetic ledger only", { exact: true }).waitFor()
+        await page.getByRole("button", { name: "Create simulation intent", exact: true }).waitFor()
       }
       assert.ok(
         await page.evaluate(
@@ -215,10 +220,10 @@ export async function checkPublicRealtime(origin, demo, caseId, change) {
     await page
       .getByLabel("Email", { exact: true })
       .fill("cedar.executive@example.test")
-    await page.getByLabel("Password").fill(demo.password("cedar", "executive"))
+      await page.getByLabel("Password", { exact: true }).fill(demo.password("cedar", "executive"))
     await page.getByRole("button", { name: "Sign in", exact: true }).click()
     await page.waitForURL(origin + "/executive")
-    await page.getByRole("link", { name: "Reports", exact: true }).click()
+    await openWorkspaceLink(page, "Reports")
     const summary = page.getByRole("heading", { name: "Collection and cost" })
     await summary.waitFor()
     if (!subscribed)

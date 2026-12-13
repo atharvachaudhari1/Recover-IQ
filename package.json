@@ -27,6 +27,7 @@
     "test:phase11": "node --test scripts/phase11.test.mjs",
     "test:phase11:browser": "node scripts/phase11-browser.mjs",
     "test:hosted:roles": "node scripts/cloud-role-smoke.mjs",
+    "test:hosted:smoke": "node scripts/cloud-browser.mjs --read-only",
     "test:hosted:workflows": "node scripts/cloud-workflows.mjs",
     "test:hosted:browser": "node scripts/cloud-browser.mjs",
     "test:integration": "node --test scripts/phase4.test.mjs",

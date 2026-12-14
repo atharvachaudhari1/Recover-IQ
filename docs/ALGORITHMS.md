@@ -1,4 +1,55 @@
-# Proposed recovery algorithms
+# Recovery algorithms
+
+## Phase 8 rehearsal algorithms
+
+The Twin snapshots up to 500 priority-ranked open cases in an authorized branch and portfolio. It evaluates current channel permissions and holds, selects one eligible account per borrower, checks field eligibility and freezes balances and allowed lanes. Each strategy uses 25 deterministic trials with a common draw for a case and seed. Field effort is limited by daily effort assumptions times the horizon. Modeled recovery is bounded by remaining due and the configured recovery fraction. The displayed range reports the observed minimum and maximum of the 25 synthetic trials.
+
+Support maps a disclosed circumstance to a proposed discussion or review. A different scoped manager must approve publication. Pending support contributes a hold, with no change to numerical priority. Mood uses human-reviewed original-language notes and separate opted-in geography. Select the latest authorized note per borrower before aggregating, recompute state totals from people and suppress cells with fewer than three eligible people. Three reviewed samples are required before showing a predominant mood.
+
+Learning evaluates candidate weights on a bounded snapshot of previously accepted factors and shows priority changes and verified posting coverage. It records the input digest and evidence with a proposal. Independent approval and stale-base checks use the existing version controls. A rollback proposes a new version containing an earlier approved configuration.
+
+## Phase 7 settlement and operational metrics
+
+Only a verified sandbox capture adds a credit, and both provider event and financial identities are deduplicated. A valid refund references one positive posting and cumulative refunds cannot exceed it. Net collected equals credits less refunds. Remaining balance is opening due less net collected. The case is paid at a zero balance supported by verified postings. Invalid, expired or mismatched signed events make no financial change.
+
+Promise reconciliation uses the signed effective time, one promise window per capture and linked adjustments. A late-delivered capture can satisfy a promise if it was effective within the original window. Refunds may move a fulfilled promise back to partial or broken. Confirmed net balance and known broken promises feed the next risk assessment.
+
+The amount-based collection rate divides scoped net collections by the cohort's opening due. Cost per recovered case divides recorded costs by fully settled cases and shows unavailable when the denominator or cost evidence is absent. Ageing counts open cases by DPD. Agent rankings use counts of accepted calls, visits and notes with dense ties. Agent self-view shows own contributions and workload without a cohort rank.
+
+## Phase 6 replay and review
+
+Accepted field operations bind the original operation UUID to a digest of the case, assignment lease, original language and observed values. Replay checks the current subject and assignment before retrieving a receipt. A stale case, expired lease or revoked permission leaves the server unchanged. Date-only promises resolve to the last microsecond of the selected local date under the effective policy timezone. An overdue unfulfilled promise creates one work item, routed to an authorized L2 or L1 fallback. Disputes are routed independently and preserve unrelated holds when resolved.
+
+## Phase 5 implementation
+
+### Scoring and classification
+
+The effective branch/portfolio policy supplies a positive denominator and six nonnegative weights. For factor \(i\), use \(x_i=\min(1,v_i/m_i)\) for an available value and the configured neutral value for unavailable or stale evidence. The integer priority score is \(\operatorname{round}(100\sum w_i x_i / \sum w_i)\). Each assessment records raw value where available, normalized value, weight, points and signed points relative to neutral. Values are nonnegative by intake and trusted evidence constraints. The score estimates recovery priority. It has no calibration as a probability of default.
+
+| Factor in the synthetic policy | Weight | Maximum |
+| --- | --- | --- |
+| DPD | 60 | 90 days |
+| Missed EMI count | 15 | 4 |
+| Eligible overdue amount | 10 | 250,000 minor units |
+| Verified repayment gap | 5 | 1 |
+| Failed promises | 5 | 3 |
+| Approved verified behavior | 5 | 1 |
+
+The synthetic policy uses neutral 0.5, medium from 40 and high from 65. The lanes are digital, manager review and field for low, medium and high respectively. Holds and unavailable mandatory DPD route to review. Hardship, identity and location never add risk points. Default uses a separately configured inclusive count and amount comparison with count, amount, either and both modes. The demo uses either three missed EMIs or 150,000 minor units. When the available evidence cannot determine the expression, classification is unknown.
+
+Intake, trusted evidence edits and policy activation trigger assessments in PostgreSQL. The opening due amount is the available overdue amount during Phase 5. The seed supplies synthetic missed-EMI facts for the demo and leaves verified repayment, promise and behavior measures empty. Trusted evidence uses its recorded measurement time and the policy's freshness bound. The current projection hides scores under expired or superseded policies. History remains available. Older evidence is reevaluated on the next scoring trigger. Queue order is score descending, DPD descending and case UUID ascending.
+
+### Allocation
+
+Filter first by open field lane, current policy, no hold, fresh PIN evidence, exact branch/portfolio grant, active agent membership, PIN coverage, current shift, specified language and skills, DPD range, risk ceiling and remaining capacity. Rank by configured weights for coarse authorized proximity, fit around the midpoint of the agent's DPD range, verified performance, and free capacity fraction. The demo weights are 20, 25, 15 and 40. Missing location and performance each contribute 0.5. When provided, a current coarse cell match contributes 1 and a mismatch 0. Verified performance uses \((nP+0.5k)/(n+k)\), with sample size \(n\) and prior weight \(k\). Ties use remaining effort descending then agent UUID ascending. The selected asset-free demo uses effort points and does not request GPS. An L1 override can select a qualified candidate with a reason. Assignment rechecks the current version, policy, candidate and capacity under the organization transaction lock. An empty recommendation creates one open work item.
+
+### Firewall and audit
+
+The synthetic reminder policy uses an inclusive local start minute and exclusive end minute, one cap per channel and another across channels within a rolling window. A borrower-level sum includes active reservations and dispatches across their loans. Every accepted action request records an operation UUID, canonical request hash, decision and reason. An allowed request reserves capacity and creates a job in the same transaction. The worker checks the original policy, role, assignment, case version, expiry, consent, template, hold, window and cap again before recording a simulated result. A changed policy invalidates the reservation.
+
+The audit chain hashes a fixed ordered JSON array with a format marker, tenant, sequence, prior hash, UTC microsecond timestamp, opaque actor/case/policy IDs and enumerated operation and outcome. A per-organization head row serializes append. Verification recomputes every hash and link and checks the last sequence and hash against the head. The chain and head live under the same database authority.
+
+## Original design and later-phase algorithms
 
 Pseudocode specifies behavior for later implementation. Weights, caps, horizons, language lists, approval thresholds and prototype fixtures are policy inputs. Record source, scope, version, input digest and date with every decision. Use exact integer money in minor units, UTC timestamps with explicit local policy time zones, seeded randomness where needed, and a stable final ID tiebreak. Test on synthetic data and keep provider mode and measured versus estimated outcomes visible.
 

@@ -1,6 +1,38 @@
 # Proposed application interface
 
-The existing landing route works. The other 30 routes below describe proposed pages. Shared drawers, checkout handoffs and recovery panels live within these routes. Browser-supplied role and organization selections drive navigation only; authorization comes from the backend.
+## Phase 8 application routes
+
+- `/l1/strategies` compares seeded strategies and replays frozen results.
+- `/l1/learning` compares and proposes evaluated policy revisions and rollback. `/l1/policies` handles independent approval.
+- `/{l1,l2}/support` handles pending assistance requests. `/{borrower,agent,l1,l2}/cases/:caseId/support` files and tracks case support.
+- `/{executive,l1,l2}/sentiment` shows scoped city/state evidence. Scoped L1 and L2 case details support label review for accepted notes.
+- `/agent/cases/:caseId/notes` supports reviewed local audio drafts. `/l1/audit` compares a signed checkpoint's verified prefix with the current local chain.
+
+## Phase 7 application routes
+
+- `/{borrower,agent,l1,l2}/cases/:caseId/pay` creates or lists local simulation intents and follows refreshed balance and receipt state.
+- `/{borrower,agent,l1,l2}/receipts/:receiptId` shows an authorized printable simulation receipt or refund adjustment.
+- `/{executive,l1,l2}/reports` shows scoped collections, costs, ageing, field activity and activity-based ranks. `/agent/progress` shows the agent's own totals.
+- Case detail pages receive scoped revision invalidation and requery their authorized snapshots. Managers can record local simulated cost evidence there.
+
+## Phase 6 application routes
+
+- `/agent/cases/:caseId/notes` and `/agent/cases/:caseId/visit` prepare field leases and capture original-language notes, call logs and optional coarse device position.
+- `/agent/sync` lists prepared cases and encrypted drafts. The offline agent view opens the same workspace and reconnect submits pending work.
+- `/{borrower,agent,l1,l2}/cases/:caseId/promises` and `/{borrower,agent,l1,l2}/cases/:caseId/disputes` provide scoped requests and status.
+- `/{l1,l2}/reviews` lists scoped work and handles assigned dispute resolution.
+
+## Phase 5 application routes
+
+| Route | Implemented experience |
+| --- | --- |
+| Role roots and `/{executive,l1,l2,agent}/cases` | Authorized queue sorted by current assessment, with DPD and recovery lane. |
+| `/{executive,l1,l2,agent}/cases/:caseId` | Current and historical priority assessments, factor contributions and independent default classification. L1/L2 additionally have candidates, workload, assignment history and review work items. L1, L2 and assigned agents can evaluate synthetic outreach and view the result. |
+| `/l1/policies` | Scoped policy history, editable proposals, expiration and independent approval. |
+| `/l1/audit` | Scoped events and server-side local chain check. |
+| `/borrower`, `/borrower/cases/:caseId` | Borrower summaries and intake history. Database authorization excludes internal priority and management data. |
+
+The inventory below describes the target interface. Shared drawers, checkout handoffs and recovery panels live within these routes. Browser role and organization selections drive navigation. Authorization comes from the backend.
 
 ## Page inventory and navigation
 

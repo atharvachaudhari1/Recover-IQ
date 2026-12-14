@@ -21,3 +21,6 @@ supabase/.temp/
 
 .DS_Store
 Thumbs.db
+
+/.vercel/
+/playwright/.auth/

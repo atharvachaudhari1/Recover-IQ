@@ -1,6 +1,61 @@
-# Proposed security, privacy and responsible recovery
+# Security, privacy and responsible recovery
 
-Security is part of feature acceptance. This phase defines controls and corresponding tests; the current scaffold does not have Supabase Auth workflows, lending data, RLS policies, recovery endpoints or a webhook. Keep the prototype synthetic and prohibit live payments or contact. Treat deployment, approved lender policies and compliance sign-off as separate gates.
+## Phase 10A cloud boundary
+
+The public Phase 2 Auth settings reported signups enabled during preflight. The approved change turned off public signup and verified the new setting before provisioning the synthetic demo. The Vite hosted profile uses only the publishable key, with administrative PostgreSQL and Edge credentials confined to the operator or server environment. Demo users each have a generated password in the ignored operator directory.
+
+The deployed `delivery-worker` rejects requests without its private worker token. The active Cron job retrieves that token from Supabase Vault. All enabled messaging adapters run locally within the simulation, and settlement uses the signed synthetic ledger. Owner approval, encrypted backup and a migration dry run preceded remote writes. [Cloud database gate](DEPLOYMENT.md#phase-10a-cloud-database-gate)
+
+## Phase 8 boundaries
+
+Simulations use scoped snapshot facts and have no operational command capability. Borrower support preserves the submitted language and original text, and a different manager must approve any visible support option. Approved mood labels and hardship facts stay out of scoring. The model's audio worker listens on IPv4 loopback and uses the authenticated browser's own case access. It returns a draft, with human review before saving. Raw audio is temporary, and only the reviewed note is retained.
+
+Ed25519 checkpoint verification is independent of the database when the operator uses a separately trusted public key and protects the old signed manifest. A local operator with control of both the database and signing storage can defeat that independence. The browser only compares the chain prefix.
+
+## Phase 7 payment and live data controls
+
+The browser creates intents and reads scoped results. Only the private local verifier posts credits or refunds after HMAC verification, binding the intent, amount, currency, effective time and provider identities. The simulator signing secret lives outside the public API schema. Direct browser updates to case status and ledger records remain denied. Reconciliation work surfaces signed discrepancies for scoped managers.
+
+Realtime publishes a relation containing tenant, case ID and revision, guarded by current case visibility. Restricted subscriptions were tested with separate authenticated tenants. Periodic scoped reads also detect stale views after disconnect or access changes. The simulator signer and database are under the same development operator's authority. Provider-signed evidence in a separate trust domain remains pending.
+
+## Phase 6 offline and borrower controls
+
+The app encrypts each offline packet with AES-GCM and binds scope, record ID and expiry as authenticated data. The browser keeps the key in the current tab's session storage. A saved case contains its ID, DPD and eight-hour server lease. Expired packets are removed when the store opens, and sign-out removes the current tab's field key and data. Browser script access while the active session is compromised remains a risk.
+
+A field lease pins the current assignment and case version. The server checks both again on replay. Device positions are rounded to two decimals, recorded with device-reported accuracy and collected only when separate synthetic location permission exists. Visit records can be saved without position. Borrower requests use explicit portal linkage, manager resolution checks the assigned owner or scoped L1, and text stays outside the hash chain.
+
+## Phase 5 enforced controls
+
+- Current agent case access comes from the single open assignment. Reassignment immediately changes subsequent reads and action authorization. The upgrade copied Phase 4 assignments before dropping the legacy column.
+- Only an active L1 with the exact scope can propose or approve a synthetic policy. Approval checks for a distinct reviewer, a current base and a valid expiration. Client roles have no direct mutation grants for intelligence, audit, assignment or contact evidence.
+- The Firewall matches case, membership, policy, contact permission, purpose, approved template, local hours, rolling caps and an operation UUID. Reservation and job creation commit together. The local worker rechecks the dispatch gates and requires the same policy revision. An active hold routes to review.
+- Audit contains opaque IDs and enumerated results. L1 reads scoped events and an organization-level verification summary. Local verification detects changed events, sequence gaps and broken links relative to the stored head. A privileged database writer can rewrite both the chain and the head. Independent anchoring is pending.
+- On the tested Windows workstation, `npm run demo:start` set explicit IPv4 loopback bindings for the API and database. Its temporary Docker bridge uses a local named pipe on Windows or a Unix socket on other platforms and closes after startup.
+
+## Phase 4 enforced controls
+
+The browser uses Supabase email/password Auth with session restoration, token refresh and explicit sign-out. Public signup is disabled. Account setup verifies an administrator-issued invite and updates that identity’s password using a temporary Auth session. No membership is created by setup. The sign-in role and stored membership choice select among active rows returned for the signed-in subject. RLS and the intake RPC independently recheck access on database requests, including requests using an existing session after revocation. [Provisioning procedure](DEPLOYMENT.md#invite-based-account-setup)
+
+| Actor | Permitted case data and actions |
+| --- | --- |
+| Executive and L2 | Read the case projection and intake event timeline in granted branch/portfolio pairs. |
+| L1 | The same scoped reads, plus import and inspection of batch summaries and row outcomes in those scopes. |
+| Agent | Read the current assigned cases and their intake timelines. |
+| Borrower | Read cases and timelines for accounts linked through their own portal membership. |
+
+All 13 tenant tables have RLS. Client roles have no direct table write grants. Protected borrower records have no client read grant. Loan-account reads have both column restrictions and case visibility checks. The case directory preserves the caller's permissions. Fixed-search-path database helpers derive identity from `auth.uid()`. The privileged import function locks and verifies the active membership and scope before writing. It stores safe row outcomes and excludes raw CSV records. Direct REST denial, revoked-session reads/writes, role escalation attempts and isolation were exercised with independent authenticated sessions. See [Phase 4 acceptance evidence](PROGRESS.md#acceptance-evidence).
+
+The local seed is the administrative boundary. It obtains the service credential from the running local CLI stack and targets the named local database container. It generates a random demo password and a separate AES-256-GCM fixture key. These remain in ignored files. Only loopback URL and publishable key enter Vite's development environment. The service worker caches app assets. Case data requires an authorized online request.
+
+### Local demo limitations
+
+Use fictional data on a trusted development host. The Windows Docker Desktop verification showed wildcard listeners for ports 55321 and 55322, including after restarting with a dedicated bridge configured for loopback. Restrict inbound access with host networking/firewall controls before running on a shared network. Verify the actual listeners after starting the stack. [Supabase local network guidance](https://supabase.com/docs/guides/local-development)
+
+The stack uses local HTTP and shared synthetic passwords. Browser sessions persist in the browser profile. A revocation takes effect on the next database request, while an already-rendered screen can still display its last response. Production onboarding, individual credential management, MFA, encryption-key rotation, retention, session/cache invalidation and independent security review remain pending.
+
+## Phase 3 target controls
+
+The sections below describe the broader target design, including later collection, payment and audit features. Deployment, approved lender policies and compliance sign-off are separate gates.
 
 ## Identity, session and authorization
 

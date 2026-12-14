@@ -1,4 +1,8 @@
-import { getSupabaseClient, projectUrl } from "./supabase"
+import {
+  createInvitationSupabaseClient,
+  getSupabaseClient,
+  projectUrl,
+} from "./supabase"
 
 export function workspaceMode() {
   const mode =
@@ -15,6 +19,16 @@ export function workspaceMode() {
 }
 
 export function workspaceClient() {
+  validateWorkspaceProject()
+  return getSupabaseClient()
+}
+
+export function invitationClient() {
+  validateWorkspaceProject()
+  return createInvitationSupabaseClient()
+}
+
+function validateWorkspaceProject() {
   const mode = workspaceMode()
   const project = projectUrl()
   if (
@@ -33,5 +47,4 @@ export function workspaceClient() {
   ) {
     throw new Error("Hosted modes require a dedicated HTTPS Supabase project.")
   }
-  return getSupabaseClient()
 }

@@ -34,7 +34,7 @@ A field lease pins the current assignment and case version. The server checks bo
 
 ## Phase 4 enforced controls
 
-The local browser uses Supabase email/password Auth with session restoration, token refresh and explicit sign-out. Public signup is disabled. The stored membership choice selects among rows returned for the signed-in subject. Each protected route loads active memberships. RLS and the intake RPC independently recheck access on database requests, including requests using an existing session after revocation.
+The browser uses Supabase email/password Auth with session restoration, token refresh and explicit sign-out. Public signup is disabled. Account setup verifies an administrator-issued invite and updates that identity’s password using a temporary Auth session. No membership is created by setup. The sign-in role and stored membership choice select among active rows returned for the signed-in subject. RLS and the intake RPC independently recheck access on database requests, including requests using an existing session after revocation. [Provisioning procedure](DEPLOYMENT.md#invite-based-account-setup)
 
 | Actor | Permitted case data and actions |
 | --- | --- |

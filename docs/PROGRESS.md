@@ -1,5 +1,11 @@
 # Recover-IQ progress
 
+## Role selection and invited account setup
+
+Email and password sign-in can open Executive, L1 Manager, L2 Manager, Recovery Agent or Borrower workspaces. The role selector uses the account's active memberships. **Create an account** redeems a Supabase Auth invitation and lets the invited user set a password. Workspace access still requires administrator provisioning. [Account setup procedure](DEPLOYMENT.md#invite-based-account-setup)
+
+TypeScript, all three build profiles and the Phase 11 regression assertions passed. `npm run test:browser:all` passed against the disposable local Supabase stack. Chromium verified all five roles, rejection of an unassigned role, selection and restore for a user with two authorized roles, password confirmation, invalid and reused invitation rejection, and password sign-in after invited setup. The test confirmed that setup alone left the new account without workspace access. The 320 px invitation screen and desktop keyboard role selection were checked in the local preview.
+
 ## Phase 12A GitHub production integration
 
 The synchronized Phase 11 tree reached GitHub as `164df627f2fa64a364abb686a5e4db022a7bd727` before enabling its Git trigger. The existing Vercel Hobby project was already linked to `atharvachaudhari1/Recover-IQ`. Production branch tracking moved from `main` to `phase-11/corporate-ui`. The production build uses the hosted Vite profile. [Production deployment runbook](DEPLOYMENT.md#phase-12a-github-production-deployments)

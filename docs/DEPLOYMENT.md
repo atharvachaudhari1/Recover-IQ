@@ -38,6 +38,12 @@ npx --no-install supabase db dump --remote=$project --data-only --use-copy -x st
 Get-FileHash "$backup/roles.sql", "$backup/schema.sql", "$backup/data.sql"
 ```
 
+## Invite-based account setup
+
+Use the trusted administrator provisioning path for a new synthetic identity. An authorized operator can use Supabase Auth’s server-side `auth.admin.generateLink({ type: "invite", email })` and share the resulting `properties.hashed_token` privately as the invitation code. The operator can assign the approved organization membership and case or branch scope through the existing provisioning process. Public signup stays disabled. [Supabase invite link reference](https://supabase.com/docs/reference/javascript/auth-admin-generatelink)
+
+The invitee opens **Create an account** from sign-in, enters the code, and sets their password. They then sign in with their invited email and assigned role. The invitation establishes the identity in Supabase Auth. Workspace access requires an active membership. A user with several memberships can choose a role at sign-in and use the membership switcher for their authorized scopes.
+
 ## Phase 12A GitHub production deployments
 
 [Recover-IQ](https://recover-iq-tau.vercel.app) uses the existing `bharat7/recover-iq` Vercel Hobby project and the `atharvachaudhari1/Recover-IQ` GitHub repository. The Production environment tracks `phase-11/corporate-ui`. A reviewed push to that branch triggers a Vercel production build and assigns the permanent URL when the build is ready. Other branches use preview behavior. [Git deployment behavior](https://vercel.com/docs/git)

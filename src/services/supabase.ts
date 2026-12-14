@@ -4,8 +4,14 @@ import type { Database } from "@/types/database"
 let client: SupabaseClient<Database> | undefined
 
 export function getSupabaseClient(): SupabaseClient<Database> {
-  if (client) return client
+  return (client ??= createWorkspaceClient(true))
+}
 
+export function createInvitationSupabaseClient(): SupabaseClient<Database> {
+  return createWorkspaceClient(false)
+}
+
+function createWorkspaceClient(persistSession: boolean) {
   const url = projectUrl()
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
 
@@ -15,15 +21,14 @@ export function getSupabaseClient(): SupabaseClient<Database> {
     )
   }
 
-  client = createClient<Database>(url.origin, key, {
+  return createClient<Database>(url.origin, key, {
     auth: {
-      autoRefreshToken: true,
+      autoRefreshToken: persistSession,
       detectSessionInUrl: false,
-      persistSession: true,
+      persistSession,
+      ...(persistSession ? {} : { storageKey: "riq-invitation" }),
     },
   })
-
-  return client
 }
 
 export function projectUrl(): URL {

@@ -17,6 +17,8 @@ npm run dev
 
 Open the URL printed by Vite. The landing route works with no environment file or hosted account.
 
+On **Sign in**, select Executive, L1 Manager, L2 Manager, Recovery Agent, or Borrower, or let Recover-IQ use your assigned role. **Create an account** accepts an administrator-issued invitation code so you can set a password for your invited email. [Account setup](docs/DEPLOYMENT.md#invite-based-account-setup)
+
 On the deployment branch, `npm run dev:hosted` runs the browser app against the verified synthetic Supabase Cloud project using `.env.hosted.local`. The normal development profile uses the loopback Docker setup. [Hosted setup and verification](docs/DEPLOYMENT.md#phase-10a-cloud-database-gate)
 
 ## Build and preview

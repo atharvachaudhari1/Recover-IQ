@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   Link,
   Navigate,
@@ -11,34 +11,19 @@ import {
   ArrowLeft,
   CalendarClock,
   CreditCard,
-  Eye,
-  EyeOff,
   FileWarning,
   HeartHandshake,
   History,
-  Landmark,
   MapPin,
   MessageSquare,
 } from "lucide-react"
 import { Load, errorText, type Membership } from "@/components/Load"
 import { RefChip } from "@/components/common/RefChip"
 import { EmptyState, RestrictedState } from "@/components/common/StateFeedback"
-import {
-  CaseStatusBadge,
-  ModeBadge,
-  StatusPill,
-} from "@/components/data/StatusBadge"
-import { AppShell } from "@/components/layout/AppShell"
+import { CaseStatusBadge, StatusPill } from "@/components/data/StatusBadge"
+import { AppShell, ROLE_LABELS } from "@/components/layout/AppShell"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCaseRevision } from "@/hooks/useCaseRevision"
 import {
@@ -71,129 +56,10 @@ import {
   SupportReview,
 } from "./Intelligence"
 import { BranchAssignments, BranchFieldVerification } from "./ManagerFieldViews"
+import { CreateAccount, Login } from "./PortalAccess"
 import { Portfolios } from "./Portfolios"
 import { Audit, CaseRecovery, Policies, RankedQueue } from "./Recovery"
 import { CostCapture, Operations, PaymentSection, Receipt } from "./Settlement"
-
-function Login() {
-  const [error, setError] = useState("")
-  const [busy, setBusy] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
-
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const form = new FormData(e.currentTarget)
-    setBusy(true)
-    setError("")
-    try {
-      const { error } = await workspaceClient().auth.signInWithPassword({
-        email: String(form.get("email")),
-        password: String(form.get("password")),
-      })
-      if (error) throw error
-    } catch (err) {
-      setError(errorText(err))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-navy hover:underline"
-          >
-            <span className="flex size-8 items-center justify-center rounded-md bg-navy text-white">
-              <Landmark className="size-4" aria-hidden="true" />
-            </span>
-            <span>Recover-IQ</span>
-          </Link>
-          <ModeBadge mode={workspaceMode()} />
-        </div>
-
-        <Card className="border-border bg-card shadow-sm">
-          <CardHeader className="space-y-1 pb-4">
-            <h1 className="text-2xl font-bold tracking-tight text-navy">
-              Sign in
-            </h1>
-            <CardDescription className="text-sm">
-              Enter your provisioned Recover-IQ staff or borrower credentials.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={submit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="login-email">Email</Label>
-                <Input
-                  id="login-email"
-                  required
-                  type="email"
-                  name="email"
-                  autoComplete="username"
-                  placeholder="name@organization.example"
-                  className="h-11"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="login-password">Password</Label>
-                <div className="relative">
-                  <Input
-                    id="login-password"
-                    required
-                    type={showPassword ? "text" : "password"}
-                    name="password"
-                    autoComplete="current-password"
-                    className="h-11 pr-10"
-                  />
-                  <button
-                    type="button"
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                    onClick={() => setShowPassword((v) => !v)}
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="size-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="size-4" aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <Button
-                type="submit"
-                disabled={busy}
-                className="h-11 w-full text-sm font-semibold"
-              >
-                {busy ? "Signing in…" : "Sign in"}
-              </Button>
-
-              {error && (
-                <p
-                  role="alert"
-                  className="rounded-md border border-destructive/30 bg-red-50 p-3 text-xs font-medium text-destructive"
-                >
-                  {error}
-                </p>
-              )}
-            </form>
-          </CardContent>
-        </Card>
-
-        <p className="text-center text-xs text-muted-foreground">
-          Public registration is disabled. Demo identities are restricted to
-          synthetic organization scopes.
-        </p>
-      </div>
-    </main>
-  )
-}
 
 const caseSections = [
   ["all", "All sections"],
@@ -747,16 +613,32 @@ function ReceiptRoute({ role }: { role: string }) {
 function Authorized({
   members,
   online,
+  requestedRole,
+  useAssignedRole,
 }: {
   members: Membership[]
   online: boolean
+  requestedRole: string
+  useAssignedRole: () => void
 }) {
   const [selected, select] = useState(
     () => sessionStorage.getItem("riq-member") ?? "",
   )
   const [error, setError] = useState("")
-  const member = members.find((m) => m.id === selected) ?? members[0]
   const location = useLocation()
+  const onSignIn = location.pathname === "/sign-in"
+  const rolePreference = onSignIn ? requestedRole : ""
+  const assigned = members.find((m) => m.id === selected) ?? members[0]
+  const member = rolePreference
+    ? (members.find((m) => m.id === selected && m.role === rolePreference) ??
+      members.find((m) => m.role === rolePreference))
+    : assigned
+
+  useEffect(() => {
+    if (!onSignIn || !member || member.id === selected) return
+    sessionStorage.setItem("riq-member", member.id)
+    select(member.id)
+  }, [member, onSignIn, selected])
 
   useEffect(() => {
     const prior = cachedAgent()
@@ -790,12 +672,27 @@ function Authorized({
     return (
       <div className="min-h-screen bg-background p-6">
         <RestrictedState
-          title="Access unavailable"
-          message="No active membership is attached to this account."
+          title={assigned ? "Role unavailable" : "Access unavailable"}
+          message={
+            assigned
+              ? `This account has no active ${ROLE_LABELS[rolePreference] ?? rolePreference} membership.`
+              : "Ask your administrator or lender to assign workspace access to your account."
+          }
           action={
-            <Button type="button" onClick={logout}>
-              Sign out
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              {assigned && (
+                <Button type="button" onClick={useAssignedRole}>
+                  Continue as {ROLE_LABELS[assigned.role] ?? assigned.role}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={assigned ? "outline" : "default"}
+                onClick={logout}
+              >
+                Sign out
+              </Button>
+            </div>
           }
         />
         {error && <p role="alert">{error}</p>}
@@ -804,7 +701,15 @@ function Authorized({
   }
 
   const base = "/" + member.role
-  if (location.pathname === "/sign-in") return <Navigate replace to={base} />
+  if (onSignIn) {
+    return selected === member.id ? (
+      <Navigate replace to={base} />
+    ) : (
+      <p role="status" className="p-6 text-sm">
+        Opening workspace…
+      </p>
+    )
+  }
 
   return (
     <AppShell
@@ -966,9 +871,31 @@ function Authorized({
 
 export function Workspace() {
   const [subject, setSubject] = useState<string | null | undefined>(undefined)
+  const [requestedRole, setRequestedRole] = useState("")
   const [error, setError] = useState("")
   const [online, setOnline] = useState(() => navigator.onLine)
   const location = useLocation()
+
+  const fetchMemberships = useCallback(async () => {
+    if (!subject) return []
+    const { data, error } = await workspaceClient()
+      .from("memberships")
+      .select("id,org_id,role,organizations!memberships_org_id_fkey(name)")
+      .eq("user_id", subject)
+      .eq("active", true)
+      .order("id")
+    if (error) throw error
+    return data.map((row) => ({
+      id: row.id,
+      org_id: row.org_id,
+      role: row.role,
+      org_name: row.organizations?.name,
+    }))
+  }, [subject])
+
+  useEffect(() => {
+    if (location.pathname !== "/sign-in") setRequestedRole("")
+  }, [location.pathname])
 
   useEffect(() => {
     const changed = () => setOnline(navigator.onLine)
@@ -984,8 +911,10 @@ export function Workspace() {
     try {
       const { data } = workspaceClient().auth.onAuthStateChange(
         (event, session) => {
-          if (event === "SIGNED_OUT")
+          if (event === "SIGNED_OUT") {
+            setRequestedRole("")
             void forgetField(cachedAgent()).catch(() => {})
+          }
           setSubject(session?.user.id ?? null)
         },
       )
@@ -1032,34 +961,28 @@ export function Workspace() {
     )
   }
 
+  if (location.pathname === "/create-account") {
+    return <CreateAccount signedIn={Boolean(subject)} />
+  }
+
   if (!subject) {
     return location.pathname === "/sign-in" ? (
-      <Login />
+      <Login onRoleSelected={setRequestedRole} />
     ) : (
       <Navigate replace to="/sign-in" />
     )
   }
 
   return (
-    <Load
-      key={subject + location.pathname}
-      fetchData={async () => {
-        const { data, error } = await workspaceClient()
-          .from("memberships")
-          .select("id,org_id,role,organizations!memberships_org_id_fkey(name)")
-          .eq("user_id", subject)
-          .eq("active", true)
-          .order("id")
-        if (error) throw error
-        return data.map((row) => ({
-          id: row.id,
-          org_id: row.org_id,
-          role: row.role,
-          org_name: row.organizations?.name,
-        }))
-      }}
-    >
-      {(members) => <Authorized members={members} online={online} />}
+    <Load key={subject + location.pathname} fetchData={fetchMemberships}>
+      {(members) => (
+        <Authorized
+          members={members}
+          online={online}
+          requestedRole={requestedRole}
+          useAssignedRole={() => setRequestedRole("")}
+        />
+      )}
     </Load>
   )
 }

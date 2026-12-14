@@ -8,6 +8,7 @@ import { checkPhase6Browser } from "./phase6-browser.mjs"
 import { checkPhase7Browser } from "./phase7-browser.mjs"
 import { checkPhase8Browser } from "./phase8-browser.mjs"
 import { checkPhase9Browser } from "./phase9-browser.mjs"
+import { checkPortalAccess } from "./portal-access-browser.mjs"
 
 const port = process.env.RIQ_LOCAL_SCRATCH === "1" ? 47625 : 47624
 const server = await preview({
@@ -42,6 +43,7 @@ try {
       await page
         .getByLabel("Password", { exact: true })
         .fill(readFileSync(".env.demo.local", "utf8").trim())
+      await page.getByLabel("Sign in as").selectOption(role)
       await page.getByRole("button", { name: "Sign in", exact: true }).click()
       await page.waitForURL(url + "/" + role)
       await page.getByRole("heading", { name: "Cases", exact: true }).waitFor()
@@ -105,6 +107,7 @@ try {
   console.log(
     "16 landing, production preview, app-shell offline reload and role browser flows passed.",
   )
+  await checkPortalAccess(browser, url)
   const all = process.argv.includes("--all")
   const failures = []
   for (const [phase, check] of [

@@ -1,0 +1,5 @@
+account_ref,borrower_ref,dpd,opening_due_minor,currency,source_version
+demo-045,person-045,30,150000,INR,1
+ DEMO-045 ,person-045,30,150000,INR,1
+demo-046,person-045,75,290000,INR,1
+bad,missing,invalid,150000,INR,1

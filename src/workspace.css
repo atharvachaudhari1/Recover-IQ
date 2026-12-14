@@ -1,0 +1,102 @@
+.workspace {
+  max-width: 72rem;
+  margin: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  overflow-wrap: anywhere;
+}
+.workspace h1 {
+  font-size: 2rem;
+  font-weight: 650;
+  margin: 1.5rem 0 1rem;
+}
+.workspace h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.75rem;
+}
+.workspace header,
+.workspace nav {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.workspace a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.workspace label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  max-width: 36rem;
+  margin: 0.8rem 0;
+}
+.workspace input,
+.workspace select,
+.workspace textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace input,
+.workspace select,
+.workspace textarea,
+.workspace button {
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+.workspace button {
+  cursor: pointer;
+  font-weight: 550;
+}
+.workspace button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.workspace article,
+.workspace li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.workspace td,
+.workspace th {
+  padding: 0.5rem;
+  text-align: left;
+}
+.workspace [role="alert"] {
+  color: var(--destructive);
+  margin: 1rem 0;
+}
+.workspace section {
+  border-top: 1px solid var(--border);
+  margin-top: 1.5rem;
+}
+.workspace section h3 {
+  margin-top: 1rem;
+  font-weight: 650;
+}
+.workspace section pre {
+  white-space: pre-wrap;
+  margin-block: 0.75rem;
+}
+.workspace section details summary {
+  cursor: pointer;
+}
+.workspace section dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  padding-block: 0.25rem;
+}
+.workspace section dt {
+  font-weight: 600;
+}
+.workspace .inline-check {
+  display: flex;
+  align-items: flex-start;
+}
